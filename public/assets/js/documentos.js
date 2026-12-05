@@ -119,12 +119,181 @@ const CAMPOS_CONTRATO = [
 // chaves que são lembradas para o próximo contrato (tudo, menos os dados do paciente e a data)
 const CHAVES_LEMBRADAS = Object.keys(PADROES_CONTRATO);
 
+// ------------------------------------------
+// LISTAS EDITÁVEIS (opções de pagamento e testes)
+// Ficam guardadas junto com os padrões do contrato (chave "contratoPadroes"),
+// sempre mescladas com o que já existe — nada do que estava salvo é apagado.
+// As ids "avulsa" e "pacote" continuam as mesmas, então os contratos antigos
+// abrem e editam normalmente.
+// ------------------------------------------
+const OPCOES_PAGAMENTO_PADRAO = [
+    { id: "avulsa", nome: "Sessão Avulsa", tipo: "avulsa" },
+    { id: "pacote", nome: "Pacote Promocional", tipo: "pacote" }
+];
+const TESTES_PADRAO = [
+    "BFP – Bateria Fatorial de Personalidade",
+    "QUATI – Questionário de Avaliação Tipológica",
+    "HTP – House-Tree-Person (Casa-Árvore-Pessoa)",
+    "Palográfico – Teste Palográfico"
+];
+
+let opcoesPagamento = OPCOES_PAGAMENTO_PADRAO.map(o => ({ ...o }));
+let listaTestesSalva = [...TESTES_PADRAO];
+
+async function salvarListaNosPadroes(chave, valor) {
+    let salvos = {};
+    try { salvos = JSON.parse(await window.storage.getItem(CHAVE_DADOS_CONTRATO)) || {}; } catch (e) { }
+    salvos[chave] = valor;
+    await window.storage.setItem(CHAVE_DADOS_CONTRATO, JSON.stringify(salvos));
+}
+
+function acharOpcaoPagamento(id) {
+    return opcoesPagamento.find(o => o.id === id) || OPCOES_PAGAMENTO_PADRAO.find(o => o.id === id) || null;
+}
+
+// tipo da opção escolhida: "avulsa" (valor por sessão) ou "pacote" (quantidade × valor)
+function tipoOpcaoEscolhida() {
+    const op = acharOpcaoPagamento(document.getElementById("ctOpcaoContratada").value);
+    return op ? op.tipo : "";
+}
+
+// monta o select da opção contratada, sem perder o que estava escolhido
+function renderizarOpcoesPagamento(extra) {
+    const select = document.getElementById("ctOpcaoContratada");
+    const atual = select.value;
+    const lista = [...opcoesPagamento];
+    if (extra && extra.id && !lista.some(o => o.id === extra.id)) lista.push(extra);
+    select.innerHTML = `<option value="">Deixar para marcar à mão</option>`;
+    lista.forEach(o => select.add(new Option(o.nome, o.id)));
+    if (atual && !lista.some(o => o.id === atual)) {
+        const antiga = acharOpcaoPagamento(atual);
+        select.add(new Option(antiga ? antiga.nome : atual, atual));
+    }
+    select.value = atual;
+}
+
+// monta a lista de testes do contrato
+function renderizarListaTestes() {
+    const datalist = document.getElementById("listaTestes");
+    datalist.innerHTML = "";
+    listaTestesSalva.forEach(t => { const o = document.createElement("option"); o.value = t; datalist.appendChild(o); });
+}
+
+async function carregarListasEditaveis() {
+    let salvos = {};
+    try { salvos = JSON.parse(await window.storage.getItem(CHAVE_DADOS_CONTRATO)) || {}; } catch (e) { }
+    if (Array.isArray(salvos.opcoesPagamento) && salvos.opcoesPagamento.length) {
+        opcoesPagamento = salvos.opcoesPagamento.filter(o => o && o.id && o.nome);
+    }
+    if (Array.isArray(salvos.listaTestes) && salvos.listaTestes.length) {
+        listaTestesSalva = salvos.listaTestes.filter(t => String(t || "").trim());
+    }
+    renderizarOpcoesPagamento();
+    renderizarListaTestes();
+}
+
+// janela para editar as opções de pagamento
+function linhaOpcaoHTML(o) {
+    return `<div class="linha-opcao-pg" data-id="${escaparTexto(o.id || "")}"
+        style="display:flex;gap:6px;align-items:center;margin-bottom:8px">
+        <input type="text" class="swal2-input op-nome" value="${escaparTexto(o.nome || "")}" placeholder="Nome da opção"
+            style="margin:0;flex:1;height:2.4em;font-size:0.95em">
+        <select class="swal2-select op-tipo" style="margin:0;height:2.4em;font-size:0.85em;min-width:0;width:12em">
+            <option value="avulsa"${o.tipo === "avulsa" ? " selected" : ""}>Valor por sessão</option>
+            <option value="pacote"${o.tipo === "pacote" ? " selected" : ""}>Pacote de sessões</option>
+        </select>
+        <button type="button" class="op-remover" title="Excluir opção"
+            style="border:none;background:#f3e1e1;color:#a33;border-radius:6px;padding:6px 9px;cursor:pointer">
+            <i class="ti ti-trash"></i></button>
+    </div>`;
+}
+
+document.getElementById("btnEditarOpcoesContrato").addEventListener("click", async () => {
+    const resultado = await Swal.fire({
+        title: "Opções de pagamento do contrato",
+        width: 640,
+        html: `<p style="font-size:0.85em;text-align:left;margin:0 0 10px">
+                Todas as opções da lista saem no contrato; a escolhida sai marcada com X.<br>
+                Nas opções do tipo <strong>Pacote de sessões</strong> o contrato completa com "de __ Sessões".</p>
+            <div id="listaOpcoesPg">${opcoesPagamento.map(linhaOpcaoHTML).join("")}</div>
+            <button type="button" id="btnNovaOpcaoPg" class="btn-texto-declaracao" style="margin-top:4px">
+                <i class="ti ti-plus"></i> Adicionar opção</button>`,
+        showCancelButton: true,
+        confirmButtonText: "Salvar",
+        cancelButtonText: "Cancelar",
+        didOpen: (popup) => {
+            const lista = popup.querySelector("#listaOpcoesPg");
+            lista.addEventListener("click", (e) => {
+                const btn = e.target.closest(".op-remover");
+                if (btn) btn.closest(".linha-opcao-pg").remove();
+            });
+            popup.querySelector("#btnNovaOpcaoPg").addEventListener("click", () => {
+                lista.insertAdjacentHTML("beforeend", linhaOpcaoHTML({ id: "", nome: "", tipo: "pacote" }));
+                lista.lastElementChild.querySelector(".op-nome").focus();
+            });
+        },
+        preConfirm: () => {
+            const linhas = [...Swal.getPopup().querySelectorAll(".linha-opcao-pg")];
+            const lista = linhas.map(l => ({
+                id: l.dataset.id || `op${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+                nome: l.querySelector(".op-nome").value.trim(),
+                tipo: l.querySelector(".op-tipo").value
+            })).filter(o => o.nome);
+            if (!lista.length) {
+                Swal.showValidationMessage("Deixe pelo menos uma opção.");
+                return false;
+            }
+            return lista;
+        }
+    });
+    if (!resultado.isConfirmed) return;
+    opcoesPagamento = resultado.value;
+    await salvarListaNosPadroes("opcoesPagamento", opcoesPagamento);
+    renderizarOpcoesPagamento();
+    mostrarCamposOpcao();
+    atualizarResumoValores();
+    mostrarMensagem("Opções de pagamento salvas!", "success");
+});
+
+// janela para editar a lista de testes (um por linha)
+document.getElementById("btnEditarListaTestes").addEventListener("click", async () => {
+    const resultado = await Swal.fire({
+        title: "Escalas",
+        width: 640,
+        html: `<p style="font-size:0.85em;text-align:left;margin:0 0 8px">Uma escala por linha.</p>`,
+        input: "textarea",
+        inputValue: listaTestesSalva.join("\n"),
+        inputAttributes: { rows: 1, style: "font-family:'Inter',sans-serif;font-size:0.95em;line-height:1.6;overflow:hidden;resize:none" },
+        // a caixa cresce junto com as linhas (sem espaço em branco sobrando)
+        didOpen: () => {
+            const caixa = Swal.getInput();
+            const ajustar = () => { caixa.style.height = "auto"; caixa.style.height = `${caixa.scrollHeight + 2}px`; };
+            caixa.addEventListener("input", ajustar);
+            ajustar();
+        },
+        showCancelButton: true,
+        confirmButtonText: "Salvar",
+        cancelButtonText: "Cancelar"
+    });
+    if (!resultado.isConfirmed) return;
+    const nova = [...new Set(String(resultado.value || "").split("\n").map(t => t.trim()).filter(Boolean))];
+    listaTestesSalva = nova;
+    await salvarListaNosPadroes("listaTestes", listaTestesSalva);
+    renderizarListaTestes();
+    mostrarMensagem("Lista de testes salva!", "success");
+});
+
+// já mostra as listas padrão; as salvas entram ao carregar os padrões
+renderizarOpcoesPagamento();
+renderizarListaTestes();
+
 function hojeISO() {
     const agora = new Date();
     return `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}-${String(agora.getDate()).padStart(2, "0")}`;
 }
 
 async function carregarPadroesContrato() {
+    await carregarListasEditaveis();
     let salvos = {};
     try { salvos = JSON.parse(await window.storage.getItem(CHAVE_DADOS_CONTRATO)) || {}; } catch (e) { }
     const valores = { ...PADROES_CONTRATO };
@@ -171,10 +340,10 @@ document.getElementById("ctQtdPacote").addEventListener("input", calcularValorPa
 
 // mostra só os campos da opção escolhida (avulsa ou pacote)
 function mostrarCamposOpcao() {
-    const opcao = document.getElementById("ctOpcaoContratada").value;
-    document.getElementById("grupoAvulsa").style.display = opcao === "avulsa" ? "" : "none";
-    document.getElementById("grupoPacote").style.display = opcao === "pacote" ? "" : "none";
-    document.getElementById("avisoPacote").style.display = opcao === "pacote" ? "" : "none";
+    const tipo = tipoOpcaoEscolhida();
+    document.getElementById("grupoAvulsa").style.display = tipo === "avulsa" ? "" : "none";
+    document.getElementById("grupoPacote").style.display = tipo === "pacote" ? "" : "none";
+    document.getElementById("avisoPacote").style.display = tipo === "pacote" ? "" : "none";
 }
 
 document.getElementById("ctOpcaoContratada").addEventListener("change", () => {
@@ -199,13 +368,13 @@ function mostrarCamposTeste() {
 
 // mesma conta que vai para o contrato
 function calcularTotaisContrato() {
-    const opcao = document.getElementById("ctOpcaoContratada").value;
+    const op = acharOpcaoPagamento(document.getElementById("ctOpcaoContratada").value);
     let itemSessoes = null;
-    if (opcao === "avulsa") {
-        itemSessoes = { nome: "Sessão avulsa", valor: lerValorBR(document.getElementById("ctValorAvulsa").value) };
-    } else if (opcao === "pacote") {
+    if (op && op.tipo === "avulsa") {
+        itemSessoes = { nome: op.nome, valor: lerValorBR(document.getElementById("ctValorAvulsa").value) };
+    } else if (op && op.tipo === "pacote") {
         const qtd = document.getElementById("ctQtdPacote").value.trim();
-        itemSessoes = { nome: `Pacote mensal de ${qtd || "__"} sessões`, valor: lerValorBR(document.getElementById("ctValorPacote").value) };
+        itemSessoes = { nome: `${op.nome} de ${qtd || "__"} sessões`, valor: lerValorBR(document.getElementById("ctValorPacote").value) };
     }
     const valorTeste = lerValorBR(document.getElementById("ctValorTeste").value);
     const total = (itemSessoes && itemSessoes.valor !== null && valorTeste !== null)
@@ -231,7 +400,7 @@ function atualizarResumoValores() {
     if (itemSessoes) {
         html += `<div class="resumo-linha resumo-total"><span>Valor total</span><span>${reais(total)}</span></div>`;
     } else {
-        html += `<div class="resumo-aviso">Escolha a opção contratada (avulsa ou pacote) para o sistema somar o total.</div>`;
+        html += `<div class="resumo-aviso">Escolha a opção contratada para o sistema somar o total.</div>`;
     }
     caixa.innerHTML = html;
     caixa.style.display = "";
@@ -322,11 +491,23 @@ async function gerarContrato() {
 
     dados.cidadeEstado = document.getElementById("cidadeEstado").value.trim();
 
+    // opções de pagamento como estão agora (todas saem no contrato, a escolhida com X)
+    const opEscolhida = acharOpcaoPagamento(dados.opcaoContratada);
+    dados.opcaoNome = opEscolhida ? opEscolhida.nome : "";
+    dados.opcaoTipo = opEscolhida ? opEscolhida.tipo : "";
+    dados.opcoesLista = opcoesPagamento.map(o => ({ ...o }));
+    if (opEscolhida && !dados.opcoesLista.some(o => o.id === opEscolhida.id)) dados.opcoesLista.push({ ...opEscolhida });
+
     // Teste de Personalidade: só vai para o contrato quando estiver marcado
     dados.testePersonalidade = document.getElementById("ctTestePersonalidade").checked ? "sim" : "";
     if (!dados.testePersonalidade) {
         dados.tipoTeste = "";
         dados.valorTeste = "";
+    } else if (dados.tipoTeste && !listaTestesSalva.includes(dados.tipoTeste)) {
+        // teste escrito à mão entra na lista para os próximos contratos
+        listaTestesSalva.push(dados.tipoTeste);
+        await salvarListaNosPadroes("listaTestes", listaTestesSalva);
+        renderizarListaTestes();
     }
 
     // paciente escolhido na lista → o PDF fica guardado nos documentos dele
@@ -584,6 +765,9 @@ function abrirEdicaoDaURL() {
 
     // preenche com o que estava no documento
     const dados = doc.dados || {};
+    if (doc.tipo === "contrato" && dados.opcaoContratada) {
+        renderizarOpcoesPagamento({ id: dados.opcaoContratada, nome: dados.opcaoNome || dados.opcaoContratada, tipo: dados.opcaoTipo || dados.opcaoContratada });
+    }
     CAMPOS_EDICAO[doc.tipo].forEach(([chave, id]) => {
         const campo = document.getElementById(id);
         if (campo && dados[chave] !== undefined) campo.value = dados[chave];

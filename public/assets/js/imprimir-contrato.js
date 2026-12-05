@@ -96,11 +96,13 @@ function porExtenso(valor) {
 }
 
 // parágrafo com o valor total e de onde ele vem (só quando há Teste de Personalidade)
-function paragrafoValorTotal(d, ehAvulsa, ehPacote, avulsa, pacote, qtdPacote) {
+function paragrafoValorTotal(d, ehAvulsa, ehPacote, avulsa, pacote, qtdPacote, nomeOpcao) {
     const valorTeste = lerValor(d.valorTeste);
+    // "da Sessão Avulsa" / "do Pacote Promocional de 5 Sessões"
+    const artigo = /^(sess|aplica|consulta)/i.test(nomeOpcao || "") ? "da" : "do";
     let nomeSessoes = "das sessões contratadas", valorSessoes = null;
-    if (ehAvulsa) { nomeSessoes = "da Sessão Avulsa"; valorSessoes = lerValor(avulsa); }
-    if (ehPacote) { nomeSessoes = `do Pacote Mensal de ${esc(qtdPacote)} Sessões`; valorSessoes = lerValor(pacote); }
+    if (ehAvulsa) { nomeSessoes = `${artigo} ${esc(nomeOpcao)}`; valorSessoes = lerValor(avulsa); }
+    if (ehPacote) { nomeSessoes = `${artigo} ${esc(nomeOpcao)} de ${esc(qtdPacote)} Sessões`; valorSessoes = lerValor(pacote); }
 
     const total = (valorSessoes !== null && valorTeste !== null) ? valorSessoes + valorTeste : null;
     const valorTotal = total === null
@@ -129,10 +131,31 @@ function localEData(cidade, iso) {
 const ICONE_TELEFONE = `<svg viewBox="0 0 24 24" fill="none" stroke="#7a8e69" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>`;
 const ICONE_EMAIL = `<svg viewBox="0 0 24 24" fill="none" stroke="#7a8e69" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>`;
 
+// contrato gerado antes das opções editáveis: sai com as opções padrão
+const OPCOES_PADRAO = [
+    { id: "avulsa", nome: "Sessão Avulsa", tipo: "avulsa" },
+    { id: "pacote", nome: "Pacote Promocional", tipo: "pacote" }
+];
+
+function linhasOpcoesPagamento(d, lista, avulsa, pacote, qtdPacote) {
+    return lista.map(op => {
+        const marcado = !!d.opcaoContratada && op.id === d.opcaoContratada;
+        if (op.tipo === "pacote") {
+            return `<p class="opcao">${marcador(marcado)} ${esc(op.nome)} de ${campo(marcado ? qtdPacote : "", 2)} Sessões: R$ ${campo(marcado ? pacote : "", 8)}.</p>`;
+        }
+        return `<p class="opcao">${marcador(marcado)} ${esc(op.nome)}: R$ ${campo(marcado ? avulsa : "", 8)}.</p>`;
+    }).join("\n        ");
+}
+
 function montarContrato(d) {
-    // só a opção escolhida sai marcada e com valor; a outra fica em branco
-    const ehAvulsa = d.opcaoContratada === "avulsa";
-    const ehPacote = d.opcaoContratada === "pacote";
+    // todas as opções saem no contrato; só a escolhida sai marcada e com valor
+    const listaOpcoes = (Array.isArray(d.opcoesLista) && d.opcoesLista.length) ? d.opcoesLista : OPCOES_PADRAO;
+    const opEscolhida = listaOpcoes.find(o => o.id === d.opcaoContratada)
+        || OPCOES_PADRAO.find(o => o.id === d.opcaoContratada) || null;
+    const tipoEscolhido = d.opcaoTipo || (opEscolhida ? opEscolhida.tipo : "");
+    const nomeOpcao = d.opcaoNome || (opEscolhida ? opEscolhida.nome : "");
+    const ehAvulsa = !!d.opcaoContratada && tipoEscolhido === "avulsa";
+    const ehPacote = !!d.opcaoContratada && tipoEscolhido === "pacote";
     const avulsa = ehAvulsa ? formatarValor(d.valorAvulsa) : "";
     const pacote = ehPacote ? formatarValor(d.valorPacote) : "";
     const qtdPacote = ehPacote ? d.qtdPacote : "";
@@ -190,17 +213,15 @@ function montarContrato(d) {
 
         <h2>Cláusula Terceira – Dos Honorários e das Formas de Pagamento</h2>
         <p class="item">I. Valores contratados:</p>
-        <p class="opcao">${marcador(ehAvulsa)} Sessão Avulsa: R$ ${campo(avulsa, 8)}.</p>
-        <p class="opcao">${marcador(ehPacote)} Pacote Mensal de ${campo(qtdPacote, 2)} Sessões: R$ ${campo(pacote, 8)}.</p>
+        ${linhasOpcoesPagamento(d, listaOpcoes, avulsa, pacote, qtdPacote)}
         ${testePersonalidade ? `<p class="opcao" style="text-align:left">${marcador(true)} Aplicação de Teste de Personalidade (${campo(d.tipoTeste, 14)}): R$ ${campo(formatarValor(d.valorTeste), 8)}.</p>
-        ${paragrafoValorTotal(d, ehAvulsa, ehPacote, avulsa, pacote, qtdPacote)}` : ""}
-        <p class="item">II. Para garantir o agendamento, será necessário o pagamento antecipado de, no mínimo, 50%
-        (cinquenta por cento) do valor contratado, com quitação do saldo conforme as condições previamente acordadas
-        entre as partes.</p>
+        ${paragrafoValorTotal(d, ehAvulsa, ehPacote, avulsa, pacote, qtdPacote, nomeOpcao)}` : ""}
+        <p class="item">II. Para garantir o agendamento, será necessário o pagamento antecipado do contrato, conforme as
+        condições previamente acordadas entre as partes.</p>
         <p class="item">III. Os pagamentos poderão ser realizados por Pix ou cartão de crédito, conforme combinado no
         momento da contratação.</p>
-        <p class="item">IV. Nos pacotes mensais, o valor corresponde à contratação de um conjunto de sessões e à reserva
-        dos respectivos horários na agenda.</p>
+        <p class="item">IV. No pacote do plano promocional, o valor corresponde à contratação de um conjunto de sessões e
+        à reserva dos respectivos horários na agenda.</p>
 
         <h2>Cláusula Quarta – Dos Cancelamentos, das Remarcações e dos Atrasos</h2>
         <p class="item">I. O pedido de cancelamento ou remarcação deverá ser comunicado com antecedência mínima de
@@ -209,7 +230,7 @@ function montarContrato(d) {
         reagendamento, conforme a disponibilidade de agenda da psicóloga.</p>
         <p class="item">III. Cancelamentos comunicados fora do prazo ou ausências sem comunicação prévia poderão implicar
         a cobrança integral da sessão.</p>
-        <p class="item">IV. Será tolerado atraso de até 30 (trinta) minutos, desde que comunicado previamente. A sessão
+        <p class="item">IV. Será tolerado atraso de até 10 (dez) minutos, desde que comunicado previamente. A sessão
         poderá ocorrer durante o tempo restante, sem redução do valor contratado.</p>
         <p class="item">V. Na ausência de comunicação e no não comparecimento do paciente em até 15 (quinze) minutos após
         o horário agendado, a sessão poderá ser considerada não comparecida e cobrada integralmente.</p>
@@ -217,16 +238,15 @@ function montarContrato(d) {
         doença ou emergência, será realizado o reagendamento em data conveniente para ambas as partes, sem cobrança
         adicional pela sessão não realizada.</p>
 
-        <h2>Cláusula Quinta – Da Desistência, da Interrupção do Pacote e da Restituição de Valores</h2>
-        <p class="item">I. Caso o paciente decida interromper voluntariamente o acompanhamento ou desistir do pacote
-        mensal pago antecipadamente, deverá comunicar formalmente sua decisão à psicóloga.</p>
-        <p class="item">II. Para o cálculo de eventual restituição, serão descontados os valores correspondentes às
-        sessões realizadas e às sessões perdidas por cancelamento fora do prazo previsto neste contrato.</p>
-        <p class="item">III. Sobre o saldo referente às sessões não utilizadas, será aplicada retenção compensatória de
-        25% (vinte e cinco por cento), conforme as condições previamente informadas e aceitas pelo paciente, observados
-        os limites da legislação vigente.</p>
-        <p class="item">IV. Eventual saldo a restituir será devolvido no prazo de ${campo(d.prazoRestituicao, 4)} dias
-        úteis, contado a partir da confirmação do cálculo e da formalização da desistência.</p>
+        <h2>Cláusula Quinta – Da Desistência, da Interrupção do Pacote e das Condições Financeiras</h2>
+        <p class="item">I. Em caso de desistência ou interrupção voluntária do acompanhamento, o paciente deverá
+        comunicar formalmente sua decisão à psicóloga.</p>
+        <p class="item">II. Serão considerados os valores referentes às sessões realizadas e às faltas sem aviso prévio
+        dentro do prazo estabelecido neste contrato.</p>
+        <p class="item">III. Após o início do pacote, a desistência voluntária não gera devolução automática dos valores
+        pagos, nem transferência das sessões restantes para terceiros ou períodos futuros.</p>
+        <p class="item">IV. O encerramento do acompanhamento será conduzido com transparência, respeito e diálogo entre
+        as partes.</p>
 
         <h2>Cláusula Sexta – Dos Direitos e Deveres da Psicóloga</h2>
         <p class="item">I. Prestar os serviços com responsabilidade, competência técnica e respeito às normas éticas da

@@ -213,13 +213,16 @@
                                 <label>Opção contratada (sai marcada com X)</label>
                                 <select id="ctOpcaoContratada">
                                     <option value="">Deixar para marcar à mão</option>
-                                    <option value="avulsa">Sessão avulsa</option>
-                                    <option value="pacote">Pacote mensal</option>
+                                    <option value="avulsa">Sessão Avulsa</option>
+                                    <option value="pacote">Pacote Promocional</option>
                                 </select>
+                                <button type="button" class="btn-texto-declaracao" id="btnEditarOpcoesContrato">
+                                    <i class="ti ti-pencil"></i> Editar opções
+                                </button>
                             </div>
                         </div>
 
-                        <!-- aparece só quando escolhe "Sessão avulsa" -->
+                        <!-- aparece só quando a opção escolhida é do tipo "valor por sessão" (avulsa) -->
                         <div class="linha" id="grupoAvulsa" style="display:none">
                             <div class="form-group w-30">
                                 <label>Valor da sessão avulsa (R$)</label>
@@ -227,7 +230,7 @@
                             </div>
                         </div>
 
-                        <!-- aparece só quando escolhe "Pacote mensal" -->
+                        <!-- aparece só quando a opção escolhida é do tipo "pacote de sessões" -->
                         <div class="linha" id="grupoPacote" style="display:none">
                             <div class="form-group w-30">
                                 <label>Valor por sessão no pacote (R$)</label>
@@ -265,6 +268,9 @@
                                     <option value="HTP – House-Tree-Person (Casa-Árvore-Pessoa)">
                                     <option value="Palográfico – Teste Palográfico">
                                 </datalist>
+                                <button type="button" class="btn-texto-declaracao" id="btnEditarListaTestes">
+                                    <i class="ti ti-pencil"></i> Editar lista de escalas
+                                </button>
                             </div>
                             <div class="form-group w-30">
                                 <label>Valor do teste (R$)</label>
