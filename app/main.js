@@ -146,6 +146,39 @@ function iniciarSincronizacao(pastaDados) {
 
 ipcMain.handle('sync-status', () => (sync ? sync.status() : { indisponivel: true }));
 
+// ================================
+// HISTÓRICO DO PACIENTE (botão "Histórico" na Ficha)
+// ================================
+const ACOES_HISTORICO = ['prontuario-aberto', 'evolucao-criada', 'evolucao-editada', 'evolucao-excluida'];
+
+ipcMain.handle('historico-dados', (event, tipo, id) => {
+    if (!auth || !auth.estaAutenticado()) return null;
+    if (!sync) return { indisponivel: true };
+    try {
+        return sync.historicoDoRegistro(tipo === 'casal' ? 'casal' : 'paciente', String(id || ''));
+    } catch (err) {
+        log.error('[historico] Erro ao montar o histórico:', err);
+        return { erro: true };
+    }
+});
+
+ipcMain.handle('historico-registrar', (event, evento) => {
+    if (!auth || !auth.estaAutenticado() || !sync || !evento) return false;
+    if (!ACOES_HISTORICO.includes(evento.acao)) return false;
+    try {
+        sync.registrarEvento({
+            tipo: evento.tipo === 'casal' ? 'casal' : 'paciente',
+            id: String(evento.id || ''),
+            acao: evento.acao,
+            descricao: String(evento.descricao || '').slice(0, 300),
+        });
+        return true;
+    } catch (err) {
+        log.error('[historico] Erro ao registrar:', err);
+        return false;
+    }
+});
+
 ipcMain.handle('sync-sincronizar-agora', async () => (sync ? sync.sincronizarAgora() : { indisponivel: true }));
 
 ipcMain.handle('sync-usar-pasta-sugerida', async () => {

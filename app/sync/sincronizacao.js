@@ -23,7 +23,9 @@ const zlib = require('zlib');
 const crypto = require('crypto');
 const M = require('./merge');
 
-const CHAVES_SINCRONIZADAS = ['pacientes', 'casais', 'financeiro', 'empresas', 'recibos']; // empresas = Psicologia Organizacional; recibos = recibos de quem não tem cadastro
+const CHAVES_SINCRONIZADAS = ['pacientes', 'casais', 'financeiro', 'empresas', 'recibos', 'historicoAcessos']; // empresas = Psicologia Organizacional; recibos = recibos de quem não tem cadastro; historicoAcessos = histórico do paciente (prontuário aberto/salvo/excluído)
+const CHAVE_HISTORICO = 'historicoAcessos';
+const LIMITE_EVENTOS_HISTORICO = 20000; // guarda os mais recentes (cada um é bem pequeno)
 const FORMATO = 1;
 const EXTENSAO = '.psisync';
 const INTERVALO_LEITURA_MS = 45 * 1000;   // lê os outros computadores a cada 45s
@@ -601,6 +603,64 @@ function criarSincronizacao({ db, log, pastaDadosApp, versaoApp, senha, senhasCo
         }
     }
 
+    // ---------------- histórico do paciente ----------------
+    /**
+     * Registra um acontecimento (ex.: prontuário aberto, evolução excluída).
+     * Data/hora e computador são carimbados aqui, não pela tela.
+     * Fica numa lista própria, sincronizada como as outras: nada dos dados
+     * dos pacientes é alterado.
+     */
+    function registrarEvento(evento) {
+        const { valor } = lerChave(CHAVE_HISTORICO);
+        const lista = Array.isArray(valor) ? valor : [];
+        lista.push({
+            ...evento,
+            quando: new Date().toISOString(),
+            dispositivo: idDispositivo,
+            computador: nomeDispositivo,
+        });
+        while (lista.length > LIMITE_EVENTOS_HISTORICO) lista.shift();
+        esquecerTela('historico');
+        gravar('historico', CHAVE_HISTORICO, JSON.stringify(lista));
+    }
+
+    /**
+     * Tudo o que se sabe sobre um paciente/casal, para a tela de Histórico:
+     *  - os carimbos de tempo da sincronização (quando cada parte foi
+     *    criada/alterada e em qual computador) e o que foi apagado;
+     *  - os acontecimentos registrados por registrarEvento;
+     *  - o nome de cada computador.
+     * Só leitura: não grava nada.
+     */
+    function historicoDoRegistro(tipo, id) {
+        const chave = tipo === 'casal' ? 'casais' : 'pacientes';
+        const { valor, meta } = lerChave(chave);
+        const registro = (Array.isArray(valor) ? valor : []).find((r) => r && String(r.id) === String(id));
+        if (!registro) return { naoEncontrado: true };
+
+        const base = `${chave}/@${registro._sid || ''}`;
+        const m = meta || M.metaVazio();
+        const pertence = (k) => k === base || k.startsWith(`${base}/`) || k.startsWith(`${base}#`);
+        const t = {};
+        const x = {};
+        Object.entries(m.t || {}).forEach(([k, v]) => { if (pertence(k)) t[k] = v; });
+        Object.entries(m.x || {}).forEach(([k, v]) => { if (pertence(k)) x[k] = v; });
+
+        const tipoEvento = tipo === 'casal' ? 'casal' : 'paciente';
+        const eventos = (lerChave(CHAVE_HISTORICO).valor || [])
+            .filter((e) => e && e.tipo === tipoEvento && String(e.id) === String(id));
+
+        const dispositivos = { [idDispositivo]: nomeDispositivo };
+        Object.entries(config.ler('pares', {})).forEach(([idPar, p]) => {
+            if (p && p.nome) dispositivos[idPar] = p.nome;
+        });
+        eventos.forEach((e) => {
+            if (e.dispositivo && e.computador && !dispositivos[e.dispositivo]) dispositivos[e.dispositivo] = e.computador;
+        });
+
+        return { registro, base, t, x, eventos, dispositivos, esteComputador: idDispositivo };
+    }
+
     function status() {
         const pares = config.ler('pares', {});
         return {
@@ -633,6 +693,8 @@ function criarSincronizacao({ db, log, pastaDadosApp, versaoApp, senha, senhasCo
         testarSenha,
         testarSenhasConhecidas,
         enviarAoFechar,
+        registrarEvento,
+        historicoDoRegistro,
         iniciar,
         parar,
         status,

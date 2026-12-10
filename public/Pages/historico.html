@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Histórico do Paciente</title>
+    <link rel="stylesheet" href="../assets/css/global.css">
+    <link rel="stylesheet" href="../assets/css/ficha.css">
+    <link rel="stylesheet" href="../assets/css/button.css">
+    <link rel="stylesheet" href="../assets/css/historico.css">
+    <link rel="stylesheet" href="/assets/vendor/tabler-icons/tabler-icons.min.css">
+</head>
+
+<body>
+
+    <div class="container-menu">
+
+        <div id="menu"></div>
+
+        <main class="page-container">
+            <div class="ficha-container">
+                <h1><i class="ti ti-history" style="color:#8a9e78"></i> <span id="tituloHistorico">Histórico</span></h1>
+
+                <div id="conteudoHistorico">
+                    <div class="resumo-historico" id="resumoHistorico"></div>
+                    <div class="filtros-historico" id="filtrosHistorico"></div>
+                    <table class="tabela-historico">
+                        <thead>
+                            <tr>
+                                <th>Data e hora</th>
+                                <th>O que aconteceu</th>
+                                <th>Computador</th>
+                            </tr>
+                        </thead>
+                        <tbody id="listaHistorico"></tbody>
+                    </table>
+                    <p class="nota-historico"><i class="ti ti-info-circle"></i>
+                        Alterações e exclusões aparecem desde que a sincronização foi instalada (dados anteriores a ela não têm data).
+                        Os acessos ao prontuário e cada edição das evoluções passam a ser registrados a partir desta atualização.</p>
+                </div>
+
+                <div style="display:flex;gap:10px;margin-top:20px">
+                    <button id="btnVoltar"><i class="ti ti-arrow-left"></i> Voltar para a ficha</button>
+                </div>
+            </div>
+        </main>
+
+    </div>
+    <script src="/assets/vendor/sweetalert2/sweetalert2.all.min.js"></script>
+    <script src="../assets/js/alert.js"></script>
+    <script src="../assets/js/menu.js"></script>
+    <script src="../assets/js/historico.js"></script>
+</body>
+
+</html>

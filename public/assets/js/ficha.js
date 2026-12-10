@@ -146,6 +146,13 @@ document.getElementById("btnEditar").addEventListener("click", function () {
     window.location.href = `${pagina}?id=${idPaciente}`;
 });
 
+// Histórico: tudo o que foi feito com este paciente (link discreto ao lado dos botões)
+document.getElementById("linkHistorico").addEventListener("click", function (e) {
+    e.preventDefault();
+    if (!registro) return;
+    window.location.href = `historico.html?id=${encodeURIComponent(idPaciente)}&tipo=${ehCasal ? "casal" : "paciente"}`;
+});
+
 document.getElementById("btnVoltar").addEventListener("click", function () {
     window.history.back();
 });

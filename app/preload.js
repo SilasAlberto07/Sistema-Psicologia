@@ -41,6 +41,12 @@ contextBridge.exposeInMainWorld('atualizacao', {
     plataforma: process.platform
 });
 
+// Histórico do paciente: o que foi feito, quando e em qual computador
+contextBridge.exposeInMainWorld('historico', {
+    dados: (tipo, id) => ipcRenderer.invoke('historico-dados', tipo, id),
+    registrar: (evento) => ipcRenderer.invoke('historico-registrar', evento)
+});
+
 contextBridge.exposeInMainWorld('sincronizacao', {
     status: () => ipcRenderer.invoke('sync-status'),
     sincronizarAgora: () => ipcRenderer.invoke('sync-sincronizar-agora'),

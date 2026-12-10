@@ -1,0 +1,161 @@
+/* ═══════════════════════════════════════════════
+   HISTÓRICO DO PACIENTE — historico.html
+   (+ link discreto "Histórico" na ficha.html)
+═══════════════════════════════════════════════ */
+.link-historico {
+    margin-left: auto;
+    align-self: center;
+    font-size: 12.5px;
+    color: #9a9a88;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.link-historico:hover {
+    color: #5a6e48;
+    text-decoration: underline;
+}
+
+.resumo-historico {
+    display: flex;
+    gap: 12px;
+    margin: 4px 0 22px;
+}
+
+.resumo-historico div {
+    flex: 1;
+    background: #faf8f4;
+    border: 1px solid #ede8e0;
+    border-radius: 10px;
+    padding: 12px 14px;
+}
+
+.resumo-historico span {
+    display: block;
+    font-size: 11px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: #9a9a88;
+    margin-bottom: 4px;
+}
+
+.resumo-historico b {
+    font-size: 15px;
+    color: #3d3a28;
+    font-weight: 600;
+}
+
+.resumo-historico small {
+    display: block;
+    font-size: 12px;
+    color: #7a7a68;
+    margin-top: 2px;
+}
+
+.filtros-historico {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+}
+
+.filtros-historico button {
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 1px solid #ddd8ce;
+    background: #fff;
+    color: #5a5a48;
+    font-size: 12.5px;
+    cursor: pointer;
+    box-shadow: none;
+}
+
+.filtros-historico button.ativo {
+    background: #8a9e78;
+    color: #fff;
+    border-color: #8a9e78;
+}
+
+.tabela-historico {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+}
+
+.tabela-historico th {
+    text-align: left;
+    font-size: 11px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: #9a9a88;
+    font-weight: 500;
+    padding: 8px 10px;
+    border-bottom: 1px solid #ede8e0;
+}
+
+.tabela-historico td {
+    padding: 10px;
+    border-bottom: 1px solid #f2eee6;
+    color: #4a4a38;
+    vertical-align: top;
+}
+
+.tabela-historico td.quando {
+    white-space: nowrap;
+    color: #6a6a58;
+    width: 90px;
+}
+
+.tabela-historico th:first-child {
+    white-space: nowrap;
+}
+
+.tabela-historico td.onde {
+    white-space: nowrap;
+    color: #7a7a68;
+    width: 190px;
+}
+
+.tabela-historico td i {
+    margin-right: 6px;
+    color: #8a9e78;
+}
+
+.tabela-historico tr.excluido td {
+    background: #fbf1f1;
+}
+
+.tabela-historico tr.excluido td i {
+    color: #b04545;
+}
+
+.tabela-historico tr.aberto td {
+    color: #8a8a78;
+}
+
+.tabela-historico tr.aberto td i {
+    color: #b5b2a4;
+}
+
+.tabela-historico tr.dia td {
+    background: #faf8f4;
+    font-weight: 600;
+    color: #5a6e48;
+    font-size: 12px;
+    padding: 6px 10px;
+}
+
+.tabela-historico td.vazio,
+#conteudoHistorico .vazio {
+    color: #9a9a88;
+    text-align: center;
+    padding: 24px;
+}
+
+.nota-historico {
+    font-size: 12px !important;
+    color: #9a9a88 !important;
+    margin-top: 14px;
+}

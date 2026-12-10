@@ -107,6 +107,28 @@ async function salvarRegistro() {
     }
 }
 
+// ================= HISTÓRICO DO PACIENTE =================
+// Registra o que foi feito no prontuário (aparece no botão "Histórico" da Ficha).
+// Data, hora e computador são marcados pelo sistema. Não altera nada do paciente.
+function registrarNoHistorico(acao, descricao) {
+    try {
+        if (!window.historico || !registro) return;
+        window.historico.registrar({ tipo: ehCasal ? "casal" : "paciente", id: String(registro.id), acao, descricao });
+    } catch (e) { /* o histórico nunca pode atrapalhar o prontuário */ }
+}
+
+function descricaoEvolucao(item) {
+    if (!item) return "Evolução";
+    let quem = "";
+    if (ehCasal) {
+        quem = item.pessoa === "p1" ? (registro.p1NomeCompleto || "Pessoa 1")
+            : item.pessoa === "p2" ? (registro.p2NomeCompleto || "Pessoa 2")
+            : "registro conjunto";
+    }
+    const tipo = item.tipo === "consulta" ? " (1ª Consulta)" : "";
+    return `Evolução${item.data ? ` da sessão de ${item.data}` : ""}${tipo}${quem ? ` — ${quem}` : ""}`;
+}
+
 async function iniciarEvolucao() {
 
     pacientes = JSON.parse(await window.storage.getItem("pacientes")) || [];
@@ -172,6 +194,8 @@ async function iniciarEvolucao() {
 
     renderAnexosFormulario();
     renderHistorico();
+
+    registrarNoHistorico("prontuario-aberto", ehCasal ? `Prontuário aberto — ${nomeAtual}` : "Prontuário aberto");
 }
 
 function salvarRascunho() {
@@ -327,6 +351,7 @@ btnSalvar.addEventListener("click", async () => {
         // como já estava, já que essa marcação é definida só na criação
 
         await salvarRegistro();
+        registrarNoHistorico("evolucao-editada", descricaoEvolucao(registro.evolucoes[indice]));
 
         // limpa os campos
         relatoSessao.value = "";
@@ -405,6 +430,7 @@ btnSalvar.addEventListener("click", async () => {
         registro.evolucoes.push(novoRegistro);
 
         await salvarRegistro();
+        registrarNoHistorico("evolucao-criada", descricaoEvolucao(novoRegistro));
         apagarRascunho();
 
         relatoSessao.value = "";
@@ -438,10 +464,12 @@ historico.addEventListener("click", async (e) => {
         }
 
         const index = e.target.dataset.index;
+        const excluida = registro.evolucoes[index];
 
         registro.evolucoes.splice(index, 1);
 
         await salvarRegistro();
+        registrarNoHistorico("evolucao-excluida", descricaoEvolucao(excluida));
 
         renderHistorico();
 
