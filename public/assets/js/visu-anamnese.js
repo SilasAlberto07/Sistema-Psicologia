@@ -146,7 +146,6 @@ async function iniciarVisualizacaoAnamnese() {
                 maclaudiabethaniapsicologa@gmail.com · (66) 99689-4144 · @psiclaudiabethania_
             </div>
 
-            <div class="timestamp-impressao">${carimboGeracao()}</div>
         </div>
     `;
         FolhaPadrao.aplicar(container);

@@ -537,6 +537,11 @@ btnGerar.addEventListener("click", async () => {
         return;
     }
 
+    if (tipoDocumento.value === "livre") {
+        gerarDocumentoLivre();
+        return;
+    }
+
     if (["laudo", "relatorio", "entrevista"].includes(tipoDocumento.value)) {
         gerarLaudoRelatorio(tipoDocumento.value);
         return;
@@ -781,6 +786,7 @@ function abrirEdicaoDaURL() {
     // declaração antiga (de antes do texto editável): monta o texto com os campos dela
     if (doc.tipo === "declaracao" && !dados.texto) montarTextoDeclaracao(true);
     if (doc.tipo === "recibo" && typeof aposAbrirReciboParaEditar === "function") aposAbrirReciboParaEditar();
+    if (doc.tipo === "livre" && typeof aposAbrirLivreParaEditar === "function") aposAbrirLivreParaEditar(dados);
     if (doc.tipo === "contrato") {
         // contrato antigo (sem esse campo) abre desmarcado
         document.getElementById("ctTestePersonalidade").checked = dados.testePersonalidade === "sim";

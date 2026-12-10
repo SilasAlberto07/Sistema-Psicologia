@@ -40,6 +40,7 @@ function botaoDocumentosPaciente(registro, origem) {
         { id: "devolutiva", nome: "Devolutivas" },
         { id: "laudo", nome: "Laudos" },
         { id: "relatorio", nome: "Relatórios" },
+        { id: "livre", nome: "Avaliações Psicológicas" },
         { id: "atividade", nome: "Atividades" },
         { id: "teste", nome: "Testes" },
         { id: "anexo", nome: "Outros anexos" }

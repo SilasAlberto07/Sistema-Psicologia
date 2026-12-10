@@ -346,6 +346,58 @@ if (!dados) {
                 <h3>Cláudia Bethânia – Psicóloga Clínica</h3>
                 <p>CRP 18/9851</p>`;
 
+    } else if (dados.tipo === "livre") {
+
+        // AVALIAÇÃO PSICOLÓGICA (tipo "livre"): título e texto escritos pela Dra (sem estrutura fixa)
+        // Subtítulo opcional em cada parte. Linha começando com "-", "•" ou "*" vira tópico.
+        const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+        const ehTopico = (l) => /^\s*[-•*–]\s+/.test(l);
+        const blocos = (t) => {
+            const linhas = String(t || "").split(/\n/).map(l => l.trim()).filter(Boolean);
+            let html = "", lista = [];
+            const fecharLista = () => {
+                if (lista.length) html += `<ul class="documento-lista">${lista.map(i => `<li>${esc(i)}</li>`).join("")}</ul>`;
+                lista = [];
+            };
+            linhas.forEach(l => {
+                if (ehTopico(l)) lista.push(l.replace(/^\s*[-•*–]\s+/, ""));
+                else { fecharLista(); html += `<p class="documento-texto">${esc(l)}</p>`; }
+            });
+            fecharLista();
+            return html;
+        };
+        const porExtenso = (d) => {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(d || "")) return dataPorExtenso();
+            const meses = ["janeiro", "fevereiro", "março", "abril", "maio", "junho",
+                "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+            const [ano, mes, dia] = d.split("-");
+            return `${Number(dia)} de ${meses[Number(mes) - 1]} de ${ano}`;
+        };
+        const localData = [dados.cidadeEstado, porExtenso(dados.data)].map(t => String(t || "").trim()).filter(Boolean).join(", ");
+        const secoes = (Array.isArray(dados.secoes) ? dados.secoes : []).map(sec => `
+                ${String(sec.subtitulo || "").trim() ? `<div class="titulo-secao">${esc(sec.subtitulo)}</div>` : ""}
+                ${blocos(sec.texto)}`).join("");
+
+        corpoHTML = `
+                <div class="cabecalho-print">
+                    <h1>${esc(dados.titulo || "Avaliação Psicológica")}</h1>
+                </div>
+
+                <div class="devolutiva-identificacao">
+                    <p><strong>Paciente:</strong> ${esc(dados.nomeCompleto)}</p>
+                    <p><strong>Psicóloga:</strong> Cláudia Bethânia Prechedes dos Santos Rocha da Silva</p>
+                    <p><strong>CRP:</strong> 18/9851</p>
+                </div>
+
+                ${secoes}
+
+                ${localData ? `<p class="documento-data">${esc(localData)}.</p>` : ""}
+            `;
+
+        assinaturaHTML = `
+                <h3>Cláudia Bethânia – Psicóloga Clínica</h3>
+                <p>CRP 18/9851</p>`;
+
     } else if (dados.tipo === "recibo") {
 
         // Recibo de Prestação de Serviços Psicológicos (modelo em recibo-modelo.js)
@@ -458,7 +510,6 @@ if (!dados) {
                 maclaudiabethaniapsicologa@gmail.com · (66) 99689-4144 · @psiclaudiabethania_
             </div>
 
-            <div class="timestamp-impressao">${carimboGeracao()}</div>
         </div>
     `;
 
@@ -468,7 +519,7 @@ if (!dados) {
     // (espera a marca d'água carregar para ela sair no PDF)
     // (monta no modelo do contrato e espera fontes e logo carregarem)
     // atestado e declaração são curtos: o conteúdo fica centralizado na folha A4
-    const centralizar = !["devolutiva", "laudo", "relatorio", "entrevista", "fichaEmpresa"].includes(dados.tipo);
+    const centralizar = !["devolutiva", "laudo", "relatorio", "livre", "entrevista", "fichaEmpresa"].includes(dados.tipo);
     FolhaPadrao.aplicar(container, { centralizar }).then(() => {
         // relatório de entrevista (empresa): texto mais compacto, com menos espaço entre as linhas
         if (dados.tipo === "entrevista" || dados.tipo === "fichaEmpresa") {

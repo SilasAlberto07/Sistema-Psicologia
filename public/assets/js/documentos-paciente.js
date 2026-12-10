@@ -27,6 +27,7 @@ const DocsPaciente = (() => {
         devolutiva: { nome: "Devolutiva", plural: "Devolutivas", icone: "ti-report",           geravel: true,  editavel: true },
         laudo:      { nome: "Laudo",      plural: "Laudos",      icone: "ti-file-analytics",   geravel: true,  editavel: true },
         relatorio:  { nome: "Relatório",  plural: "Relatórios",  icone: "ti-file-description", geravel: true,  editavel: true },
+        livre:      { nome: "Avaliação Psicológica", plural: "Avaliações Psicológicas", icone: "ti-notes", geravel: true, editavel: true }, // título e texto escolhidos pela Dra
         entrevista: { nome: "Entrevista", plural: "Entrevistas", icone: "ti-briefcase",        geravel: true,  editavel: true }, // empresa (Psicologia Organizacional)
         atividade:  { nome: "Atividade",  plural: "Atividades",  icone: "ti-notebook",         geravel: false, editavel: false }, // vem da tela Atividades Terapêuticas
         teste:      { nome: "Teste",      plural: "Testes",      icone: "ti-clipboard-check",  geravel: false, editavel: false },
@@ -41,6 +42,7 @@ const DocsPaciente = (() => {
         devolutiva: "Relatório de Devolutiva",
         laudo: "Laudo Psicológico",
         relatorio: "Relatório Psicológico",
+        livre: "Avaliação Psicológica",
         entrevista: "Relatório de Entrevista – Recrutamento e Seleção"
     };
 

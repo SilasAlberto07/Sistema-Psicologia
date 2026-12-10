@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="../assets/css/contrato.css">
     <link rel="stylesheet" href="../assets/css/modal.css">
     <link rel="stylesheet" href="/assets/vendor/tabler-icons/tabler-icons.min.css">
+    <link rel="stylesheet" href="../assets/css/documento-livre.css">
 </head>
 
 <body>
@@ -46,6 +47,7 @@
                                     <option value="devolutiva">Relatório de Devolutiva</option>
                                     <option value="laudo">Laudo Psicológico</option>
                                     <option value="relatorio">Relatório Psicológico</option>
+                                    <option value="livre">Avaliação Psicológica</option>
                                 </optgroup>
                                 <optgroup label="Contratos e recibos — pacientes (ficam guardados em Sessões)">
                                     <option value="contrato">Contrato de Prestação de Serviços de Psicoterapia</option>
@@ -100,6 +102,32 @@
                                 </button>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- CAMPOS AVALIAÇÃO PSICOLÓGICA (bloco de notas: título e texto à escolha da Dra) -->
+                    <div id="camposLivre" class="grupo-campos" style="display:none">
+                        <div class="linha">
+                            <div class="form-group w-100">
+                                <label>Título do documento <small>(livre — escreva o título que quiser; os já usados aparecem na lista)</small></label>
+                                <input type="text" id="lvTitulo" list="listaTitulosLivre" autocomplete="off"
+                                    placeholder="Ex.: Relatório, Relatório de Avaliação, Parecer Psicológico...">
+                                <datalist id="listaTitulosLivre"></datalist>
+                            </div>
+                            <div class="form-group w-30">
+                                <label>Data do documento</label>
+                                <input type="date" id="lvData">
+                            </div>
+                        </div>
+
+                        <p class="livre-dica"><i class="ti ti-info-circle"></i>
+                            Escreva livremente. Se quiser dividir em partes, use <strong>Adicionar subtítulo</strong>.
+                            Linha começando com "-" vira tópico.</p>
+
+                        <div id="lvSecoes"></div>
+
+                        <button type="button" class="btn-texto-declaracao" id="btnLvAdicionarSecao">
+                            <i class="ti ti-plus"></i> Adicionar subtítulo
+                        </button>
                     </div>
 
                     <!-- CAMPOS ATESTADO -->
@@ -833,6 +861,7 @@
     <script src="../assets/js/documentos-recibo.js"></script>
     <script src="../assets/js/empresas-dados.js"></script>
     <script src="../assets/js/documentos-laudo-relatorio.js"></script>
+    <script src="../assets/js/documentos-livre.js"></script>
 </body>
 
 </html>
