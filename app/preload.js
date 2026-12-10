@@ -42,7 +42,7 @@ contextBridge.exposeInMainWorld('atualizacao', {
 });
 
 // Histórico do paciente: o que foi feito, quando e em qual computador
-contextBridge.exposeInMainWorld('historico', {
+contextBridge.exposeInMainWorld('historicoPaciente', { // nome único: "historico" já é usado no prontuário (evolucao.js)
     dados: (tipo, id) => ipcRenderer.invoke('historico-dados', tipo, id),
     registrar: (evento) => ipcRenderer.invoke('historico-registrar', evento)
 });

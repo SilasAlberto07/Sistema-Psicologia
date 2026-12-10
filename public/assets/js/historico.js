@@ -312,8 +312,8 @@ async function iniciarHistorico() {
     const titulo = document.getElementById("tituloHistorico");
     const aviso = (msg) => { document.getElementById("conteudoHistorico").innerHTML = `<p class="vazio">${msg}</p>`; };
 
-    if (!window.historico) { aviso("O histórico não está disponível nesta versão."); return; }
-    dadosHist = await window.historico.dados(tipoHist, idHist);
+    if (!window.historicoPaciente) { aviso("O histórico não está disponível nesta versão."); return; }
+    dadosHist = await window.historicoPaciente.dados(tipoHist, idHist);
     if (!dadosHist || dadosHist.indisponivel || dadosHist.erro) { aviso("Não foi possível carregar o histórico agora."); return; }
     if (dadosHist.naoEncontrado) { aviso("Paciente não encontrado."); return; }
 

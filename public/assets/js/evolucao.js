@@ -112,8 +112,8 @@ async function salvarRegistro() {
 // Data, hora e computador são marcados pelo sistema. Não altera nada do paciente.
 function registrarNoHistorico(acao, descricao) {
     try {
-        if (!window.historico || !registro) return;
-        window.historico.registrar({ tipo: ehCasal ? "casal" : "paciente", id: String(registro.id), acao, descricao });
+        if (!window.historicoPaciente || !registro) return;
+        window.historicoPaciente.registrar({ tipo: ehCasal ? "casal" : "paciente", id: String(registro.id), acao, descricao });
     } catch (e) { /* o histórico nunca pode atrapalhar o prontuário */ }
 }
 
