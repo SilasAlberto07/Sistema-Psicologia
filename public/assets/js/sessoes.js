@@ -66,6 +66,30 @@ async function horarioJaOcupado(idAtual, data, hora) {
 }
 
 // =========================
+// DATA E HORA: agora só mostradas aqui; marcar/remarcar é sempre pela
+// janela "Agendar" (a mesma da visão Agenda) — uma ferramenta só.
+// =========================
+function celulaDataHora(s) {
+    const data = s && s.data;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(data || "")) {
+        return `<td class="data-hora-texto">${diaDaSemana(data)}, ${dataISOparaBR(data)}${s.hora ? ` às ${s.hora}` : ' <span class="sem-hora">(sem horário)</span>'}</td>`;
+    }
+    return `<td class="data-hora-texto vazio">sem data</td>`;
+}
+
+// "Agendar" quando a sessão ainda não tem data; "Remarcar" enquanto estiver
+// Agendada ou quando foi Falta. Realizada (e as demais): só Prontuário e Excluir.
+function botaoAgendar(s, id, origem, tipo, index) {
+    const marcado = s && /^\d{4}-\d{2}-\d{2}$/.test(s.data || "") && s.hora;
+    const podeRemarcar = s && (s.status === "agendada" || s.status === "falta" || !s.status);
+    if (marcado && !podeRemarcar) return "";
+    const idx = index === undefined ? "" : ` data-index="${index}"`;
+    return `<button class="btn-agendar-sessao ${marcado ? "" : "destaque"}" data-id="${id}" data-origem="${origem}" data-tipo="${tipo}"${idx}>
+                    <i class="ti ${marcado ? "ti-calendar-repeat" : "ti-calendar-plus"}"></i> ${marcado ? "Remarcar" : "Agendar"}
+                </button>`;
+}
+
+// =========================
 // MONTA A TABELA DE SESSÕES DE UM REGISTRO (paciente OU casal)
 // origem: "individual" | "casal"
 // =========================
@@ -79,39 +103,8 @@ function montarLinhaConsulta(registro, origem) {
         <tr class="linha-consulta">
             <td><span class="badge-consulta">📋 1ª Consulta</span></td>
             ${celaAtendido}
-            <td>
-                <input type="date"
-                    class="input-data"
-                    data-tipo="consulta"
-                    data-id="${registro.id}"
-                    data-origem="${origem}"
-                    value="${registro.consulta.data || ""}">
-            </td>
-
-            <td>
-                <input type="time"
-                    class="input-horario"
-                    data-tipo="consulta"
-                    data-id="${registro.id}"
-                    data-origem="${origem}"
-                    value="${registro.consulta.hora || ""}">
-            </td>
-
-            <td>
-                <select class="input-duracao"
-                    data-tipo="consulta"
-                    data-id="${registro.id}"
-                    data-origem="${origem}">
-
-                    <option value="30" ${registro.consulta.duracao == 30 ? "selected" : ""}>30 minutos</option>
-                    <option value="45" ${registro.consulta.duracao == 45 ? "selected" : ""}>45 minutos</option>
-                    <option value="50" ${(!registro.consulta.duracao || registro.consulta.duracao == 50) ? "selected" : ""}>50 minutos</option>
-                    <option value="60" ${registro.consulta.duracao == 60 ? "selected" : ""}>60 minutos</option>
-                    <option value="75" ${registro.consulta.duracao == 75 ? "selected" : ""}>75 minutos</option>
-                    <option value="90" ${registro.consulta.duracao == 90 ? "selected" : ""}>90 minutos</option>
-                    <option value="120" ${registro.consulta.duracao == 120 ? "selected" : ""}>120 minutos</option>
-                </select>
-            </td>
+            ${celulaDataHora(registro.consulta)}
+            <td class="duracao-texto">${Number(registro.consulta.duracao) || 50} min</td>
 
             <td>
                 <select class="status"
@@ -121,12 +114,14 @@ function montarLinhaConsulta(registro, origem) {
 
                     <option value="agendada" ${registro.consulta.status === "agendada" ? "selected" : ""}>Agendada</option>
                     <option value="realizada" ${registro.consulta.status === "realizada" ? "selected" : ""}>Realizada</option>
+                    <option value="falta" ${registro.consulta.status === "falta" ? "selected" : ""}>Falta</option>
                     <option value="cancelada" ${registro.consulta.status === "cancelada" ? "selected" : ""}>Cancelada</option>
                     <option value="andamento" ${registro.consulta.status === "andamento" ? "selected" : ""}>Em Andamento</option>
                 </select>
             </td>
 
             <td>
+                ${botaoAgendar(registro.consulta, registro.id, origem, "consulta")}
                 <button class="btn-evolucao" data-id="${registro.id}" data-origem="${origem}">
                     Prontuário
                 </button>
@@ -141,18 +136,15 @@ function montarLinhaSessao(registro, sessao, i, origem) {
         sessao.duracao = 50;
     }
 
+    // casal: quem vai é escolhido na janela "Agendar"; aqui só mostra o nome
+    const nomeAtendido = sessao.atendido === "p1" ? (registro.p1NomeCompleto || "Pessoa 1")
+        : sessao.atendido === "p2" ? (registro.p2NomeCompleto || "Pessoa 2")
+        : sessao.atendido === "ambos" ? (registro.nomeCasal || "Os dois (casal)")
+        : "";
     const celaAtendido = origem === "casal"
         ? `
-            <td>
-                <select class="input-atendido"
-                    data-id="${registro.id}"
-                    data-index="${i}"
-                    data-origem="casal">
-                    <option value="" ${!sessao.atendido ? "selected" : ""}>Selecionar...</option>
-                    <option value="p1" ${sessao.atendido === "p1" ? "selected" : ""}>${registro.p1NomeCompleto || "Pessoa 1"}</option>
-                    <option value="p2" ${sessao.atendido === "p2" ? "selected" : ""}>${registro.p2NomeCompleto || "Pessoa 2"}</option>
-                    <option value="ambos" ${sessao.atendido === "ambos" ? "selected" : ""}>${registro.nomeCasal || "Ambos"}</option>
-                </select>
+            <td class="atendido-texto" data-atendido="${sessao.atendido || ""}">
+                ${nomeAtendido ? escAg(nomeAtendido) : '<span class="vazio">a definir ao agendar</span>'}
             </td>
         `
         : "";
@@ -162,39 +154,8 @@ function montarLinhaSessao(registro, sessao, i, origem) {
             <td>#${String(i + 1).padStart(3, "0")}</td>
             ${celaAtendido}
 
-            <td>
-                <input type="date"
-                    class="input-data"
-                    data-id="${registro.id}"
-                    data-index="${i}"
-                    data-origem="${origem}"
-                    value="${sessao.data || ""}">
-            </td>
-
-            <td>
-                <input type="time"
-                    class="input-horario"
-                    data-id="${registro.id}"
-                    data-index="${i}"
-                    data-origem="${origem}"
-                    value="${sessao.hora || ""}">
-            </td>
-
-            <td>
-                <select class="input-duracao"
-                    data-id="${registro.id}"
-                    data-index="${i}"
-                    data-origem="${origem}">
-
-                    <option value="30" ${sessao.duracao == 30 ? "selected" : ""}>30 minutos</option>
-                    <option value="45" ${sessao.duracao == 45 ? "selected" : ""}>45 minutos</option>
-                    <option value="50" ${(!sessao.duracao || sessao.duracao == 50) ? "selected" : ""}>50 minutos</option>
-                    <option value="60" ${sessao.duracao == 60 ? "selected" : ""}>60 minutos</option>
-                    <option value="75" ${sessao.duracao == 75 ? "selected" : ""}>75 minutos</option>
-                    <option value="90" ${sessao.duracao == 90 ? "selected" : ""}>90 minutos</option>
-                    <option value="120" ${sessao.duracao == 120 ? "selected" : ""}>120 minutos</option>
-                </select>
-            </td>
+            ${celulaDataHora(sessao)}
+            <td class="duracao-texto">${Number(sessao.duracao) || 50} min</td>
 
             <td>
                 <select class="status"
@@ -204,12 +165,14 @@ function montarLinhaSessao(registro, sessao, i, origem) {
 
                     <option value="agendada" ${sessao.status === "agendada" ? "selected" : ""}>Agendada</option>
                     <option value="realizada" ${sessao.status === "realizada" ? "selected" : ""}>Realizada</option>
+                    <option value="falta" ${sessao.status === "falta" ? "selected" : ""}>Falta</option>
                     <option value="cancelada" ${sessao.status === "cancelada" ? "selected" : ""}>Cancelada</option>
                     <option value="andamento" ${sessao.status === "andamento" ? "selected" : ""}>Em Andamento</option>
                 </select>
             </td>
 
             <td>
+                ${botaoAgendar(sessao, registro.id, origem, "sessao", i)}
                 <button class="btn-evolucao"
                     data-id="${registro.id}"
                     data-index="${i}"
@@ -405,8 +368,7 @@ async function renderSessoes() {
                             <thead>
                                 <tr>
                                     <th>Sessão</th>
-                                    <th>Data</th>
-                                    <th>Horário</th>
+                                    <th>Data e horário</th>
                                     <th>Duração</th>
                                     <th>Status</th>
                                     <th>Ação</th>
@@ -471,8 +433,7 @@ async function renderSessoes() {
                                 <tr>
                                     <th>Sessão</th>
                                     <th>Atendido(a)</th>
-                                    <th>Data</th>
-                                    <th>Horário</th>
+                                    <th>Data e horário</th>
                                     <th>Duração</th>
                                     <th>Status</th>
                                     <th>Ação</th>
@@ -506,7 +467,7 @@ async function atualizarStatusAutomatico() {
 
     function calcularNovoStatus(item) {
         if (!item.data || !item.hora) return null;
-        if (item.status === "cancelada") return null; // respeita status manual
+        if (item.status === "cancelada" || item.status === "falta") return null; // respeita status manual
 
         const duracao = Number(item.duracao) || 60;
         const inicio = new Date(`${item.data}T${item.hora}`);
@@ -617,7 +578,8 @@ document.addEventListener("input", async (e) => {
         const data = registro.consulta.data;
         const hora = registro.consulta.hora;
 
-        if (data && hora) {
+        // mudar só a situação não mexe no horário (a checagem de choque é da janela "Agendar")
+        if (data && hora && !e.target.classList.contains("status")) {
 
             const conflito = await horarioJaOcupado(id, data, hora);
 
@@ -637,6 +599,7 @@ document.addEventListener("input", async (e) => {
         }
 
         await window.storage.setItem(chave, JSON.stringify(lista));
+        if (e.target.classList.contains("status")) renderSessoes();
         return;
     }
 
@@ -669,7 +632,8 @@ document.addEventListener("input", async (e) => {
     const data = registro.sessoes[index].data;
     const hora = registro.sessoes[index].hora;
 
-    if (data && hora) {
+    // mudar só a situação não mexe no horário (a checagem de choque é da janela "Agendar")
+    if (data && hora && !e.target.classList.contains("status")) {
 
         const conflito = await horarioJaOcupado(id, data, hora);
 
@@ -693,6 +657,26 @@ document.addEventListener("input", async (e) => {
     }
 
     await window.storage.setItem(chave, JSON.stringify(lista));
+    if (e.target.classList.contains("status")) renderSessoes();
+});
+
+// =========================
+// AGENDAR / REMARCAR (mesma janela da visão Agenda)
+// =========================
+document.addEventListener("click", async (e) => {
+    const botao = e.target.closest(".btn-agendar-sessao");
+    if (!botao) return;
+    const origem = botao.dataset.origem === "casal" ? "casal" : "individual";
+    cardsAbertosSessoes.clear();
+    cardsAbertosSessoes.add(`${origem}-${botao.dataset.id}`);
+    await abrirJanelaAgendar({
+        alvo: {
+            origem,
+            id: botao.dataset.id,
+            tipo: botao.dataset.tipo === "consulta" ? "consulta" : "sessao",
+            index: botao.dataset.index === undefined ? undefined : Number(botao.dataset.index)
+        }
+    });
 });
 
 // =========================
@@ -747,12 +731,12 @@ document.addEventListener("click", async function (event) {
 
     // sessão normal de casal: descobre para quem é essa sessão específica
     const linha = event.target.closest("tr");
-    const selectAtendido = linha ? linha.querySelector(".input-atendido") : null;
-    const atendido = selectAtendido ? selectAtendido.value : "";
+    const celulaAtendido = linha ? linha.querySelector("[data-atendido]") : null;
+    const atendido = celulaAtendido ? celulaAtendido.dataset.atendido : "";
 
     if (!atendido) {
         mostrarMensagem(
-            "Selecione para quem é essa sessão em \"Atendido(a)\" antes de abrir o prontuário.",
+            "Clique em Agendar/Remarcar e escolha quem vai ser atendido nesta sessão antes de abrir o prontuário.",
             "warning"
         );
         return;
@@ -998,4 +982,5 @@ document.addEventListener("input", (e) => {
 setInterval(async () => {
     await atualizarStatusAutomatico();
     await renderSessoes();
+    if (typeof renderAgenda === "function") await renderAgenda();
 }, 60000);

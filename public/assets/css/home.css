@@ -504,3 +504,57 @@
 .resumo-item-link:hover {
     background-color: #f6f8f2;
 }
+
+/* ===================================
+   RESUMO DA AGENDA — hoje + 2 próximos dias
+=================================== */
+.agenda-dia {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.agenda-dia + .agenda-dia {
+    margin-top: 10px;
+}
+
+.agenda-dia-titulo {
+    font-size: 12px;
+    font-weight: 600;
+    color: #5a6e48;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    padding: 2px 2px 0;
+}
+
+.agenda-dia-titulo span {
+    font-weight: 400;
+    color: #9a9a88;
+    margin-left: 4px;
+}
+
+.agenda-dia-vazio {
+    font-size: 12.5px;
+    color: #b5b2a4;
+    margin: 0 2px;
+}
+
+/* Horário - Falta */
+.sessao-falta strong {
+    background-color: #f6dcbc;
+    color: #8a5a1a;
+}
+
+.badge-falta {
+    color: #b06f22;
+}
+
+.item-agenda-sem-cadastro {
+    font-size: 10.5px;
+    font-weight: 500;
+    padding: 1px 7px;
+    border-radius: 10px;
+    background: #f2f0fa;
+    color: #6a5fa8;
+    margin-left: 4px;
+}

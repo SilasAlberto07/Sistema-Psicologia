@@ -6,6 +6,8 @@ const ResponsavelInput = document.getElementById("responsavel")
 const btnLimpar = document.getElementById("limpar");
 const params = new URLSearchParams(window.location.search);
 const idEdit = params.get("id");
+// veio da Agenda: "Cadastrar paciente" de um agendamento sem cadastro
+const idAvulso = !idEdit ? params.get("avulso") : null;
 
 // ===============================
 // GERAR ID
@@ -60,6 +62,12 @@ async function iniciarFormulario() {
     // ATUALIZAR ID (SÓ NOVO)
     if (!idEdit) {
         idInput.value = gerarIdPaciente(pacientes);
+    }
+
+    // veio de um agendamento sem cadastro: já preenche nome e telefone
+    if (idAvulso) {
+        form.nomeCompleto.value = params.get("nome") || "";
+        form.telefone.value = params.get("telefone") || "";
     }
 
     // CARREGAR PACIENTE (EDITAR)
@@ -134,15 +142,39 @@ bntSalvar.addEventListener("click", async function (event) {
     } else {
         dados.id = gerarIdPaciente(pacientes);
         dados.dataCadastro = new Date().toLocaleDateString("pt-BR");
+
+        // agendamento sem cadastro → vira a 1ª Consulta deste paciente
+        let avulsos = null;
+        let indiceAvulso = -1;
+        if (idAvulso) {
+            avulsos = JSON.parse(await window.storage.getItem("agendaAvulsa")) || [];
+            indiceAvulso = avulsos.findIndex(a => String(a.id) === String(idAvulso));
+            if (indiceAvulso >= 0) {
+                const a = avulsos[indiceAvulso];
+                dados.consulta = {
+                    data: a.data || "",
+                    hora: a.hora || "",
+                    duracao: Number(a.duracao) || 50,
+                    status: a.status === "realizada" ? "realizada" : "agendada"
+                };
+            }
+        }
+
         pacientes.push(dados);
 
         await window.storage.setItem("pacientes", JSON.stringify(pacientes));
+
+        // só tira da lista "sem cadastro" depois que o paciente foi salvo
+        if (avulsos && indiceAvulso >= 0) {
+            avulsos.splice(indiceAvulso, 1);
+            await window.storage.setItem("agendaAvulsa", JSON.stringify(avulsos));
+        }
 
         mostrarMensagem(
             "Paciente cadastrado com sucesso!",
             "success",
             () => {
-                window.location.href = "pacientes.html";
+                window.location.href = idAvulso ? "sessoes.html?visao=agenda" : "pacientes.html";
             }
         );
     }
@@ -179,4 +211,4 @@ btnLimpar.addEventListener("click", () => {
 
 });
 
-iniciarFormulario();
+iniciarFormulario();

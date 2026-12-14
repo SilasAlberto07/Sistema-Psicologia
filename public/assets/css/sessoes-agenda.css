@@ -1,0 +1,637 @@
+/* ═══════════════════════════════════════════════
+   SESSÕES — visões "Agenda (por dia)" e "Por paciente"
+   + janela "Agendar" e janela do atendimento
+═══════════════════════════════════════════════ */
+
+/* ---------- seletor de visão ---------- */
+.visoes-sessoes {
+    display: flex;
+    gap: 6px;
+    background: #ece8df;
+    border-radius: 12px;
+    padding: 4px;
+    width: max-content;
+    margin: 0 0 18px;
+}
+
+.visao-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 18px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: #6a6a58;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.visao-btn.on {
+    background: #fff;
+    color: #3d3a28;
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+}
+
+/* ---------- linhas da visão Por paciente ---------- */
+.tabela-sessoes td.data-hora-texto {
+    white-space: nowrap;
+    color: #3d3a28;
+}
+
+.tabela-sessoes td.data-hora-texto.vazio,
+.tabela-sessoes .sem-hora {
+    color: #b5b2a4;
+    font-style: italic;
+}
+
+.tabela-sessoes td.duracao-texto {
+    white-space: nowrap;
+    color: #6a6a58;
+}
+
+.btn-agendar-sessao {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 30px;
+    padding: 0 10px;
+    background-color: #f6f3ec;
+    color: #5a5a48;
+    border: 1px solid #ddd8ce;
+    border-radius: 20px;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.btn-agendar-sessao.destaque {
+    background-color: #f2f6ee;
+    color: #4f6b3f;
+    border-color: #8a9e78;
+}
+
+.btn-agendar-sessao:hover {
+    background-color: #e9efe2;
+}
+
+/* ---------- visão Agenda ---------- */
+.ag-layout {
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+}
+
+.ag-card {
+    background: #fff;
+    border: 1px solid #ede8e0;
+    border-radius: 14px;
+    padding: 18px;
+}
+
+.ag-cal {
+    width: 360px;
+    flex-shrink: 0;
+}
+
+.ag-cal-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.ag-cal-topo h2 {
+    font-family: 'Playfair Display', serif;
+    font-weight: 500;
+    font-size: 19px;
+    margin: 0;
+    color: #3d3a28;
+}
+
+.ag-btn-mes {
+    width: 32px;
+    height: 32px;
+    border: 1px solid #ddd8ce;
+    background: #faf8f4;
+    border-radius: 8px;
+    cursor: pointer;
+    color: #5a5a48;
+}
+
+.ag-cal-acoes {
+    text-align: right;
+    margin: 8px 0 10px;
+}
+
+.ag-btn-hoje,
+.ag-btn-novo {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid #8a9e78;
+    color: #4f6b3f;
+    background: #fff;
+    border-radius: 16px;
+    padding: 5px 12px;
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.ag-btn-novo {
+    background: #8a9e78;
+    color: #fff;
+}
+
+.ag-grade {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+    text-align: center;
+}
+
+.ag-ds {
+    font-size: 11px;
+    color: #9a9a88;
+    text-transform: uppercase;
+    padding-bottom: 4px;
+}
+
+.ag-d {
+    position: relative;
+    padding: 8px 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    color: #3d3a28;
+    cursor: pointer;
+}
+
+.ag-d:hover {
+    background: #f4f1ea;
+}
+
+.ag-d.tem::after {
+    content: "";
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #8a9e78;
+    transform: translateX(-50%);
+}
+
+.ag-d.hoje {
+    box-shadow: inset 0 0 0 2px #c9d6bd;
+}
+
+.ag-d.sel {
+    background: #8a9e78;
+    color: #fff;
+    font-weight: 600;
+}
+
+.ag-d.sel::after {
+    background: #fff;
+}
+
+.ag-dia-card {
+    flex: 1;
+    min-width: 0;
+}
+
+.ag-dia-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.ag-dia-topo h3 {
+    margin: 0;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #3d3a28;
+}
+
+.ag-resumo {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 10px 0 12px;
+    font-size: 12.5px;
+}
+
+.ag-resumo span {
+    background: #faf8f4;
+    border: 1px solid #ede8e0;
+    border-radius: 16px;
+    padding: 4px 10px;
+}
+
+.ag-legenda {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    color: #7a7a68;
+    margin-bottom: 10px;
+}
+
+.ag-legenda i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    margin-right: 4px;
+    vertical-align: -1px;
+}
+
+.cor-agendada { background: #8a9e78; }
+.cor-realizada { background: #4f6b3f; }
+.cor-falta { background: #d08a3a; }
+.cor-cancelada { background: #b9a7a7; }
+.cor-manual { background: #8f86c2; }
+
+.ag-h {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-radius: 8px;
+    padding: 4px 8px;
+    margin-bottom: 3px;
+    font-size: 13px;
+    border: 1px dashed transparent;
+}
+
+.ag-h .t {
+    width: 44px;
+    flex-shrink: 0;
+    color: #9a9a88;
+    font-variant-numeric: tabular-nums;
+}
+
+.ag-h.livre {
+    color: #b5b2a4;
+    cursor: pointer;
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+
+.ag-h.livre .add {
+    margin-left: auto;
+    display: none;
+    font-size: 12px;
+    color: #4f6b3f;
+}
+
+.ag-h.livre:hover {
+    border-color: #8a9e78;
+    background: #f7faf3;
+    color: #5a6e48;
+}
+
+.ag-h.livre:hover .add {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.ag-h.livre.passado {
+    opacity: .55;
+}
+
+.ag-at {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    border: none;
+    border-left: 4px solid #8a9e78;
+    border-radius: 8px;
+    padding: 8px 10px;
+    background: #eef3e8;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    text-align: left;
+    color: #3d3a28;
+    cursor: pointer;
+}
+
+.ag-at:hover {
+    filter: brightness(.97);
+}
+
+.ag-at .nome {
+    font-weight: 600;
+}
+
+.ag-at small {
+    color: #7a7a68;
+}
+
+.ag-at .sit {
+    margin-left: auto;
+    font-size: 11px;
+    color: #7a7a68;
+}
+
+.ag-badge {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 10px;
+    background: #fff;
+    color: #5a6e48;
+    border: 1px solid #dfe7d6;
+}
+
+.ag-badge.avulso {
+    color: #6a5fa8;
+    border-color: #ddd8f0;
+}
+
+.ag-at.st-andamento { background: #eef3e8; border-left-color: #8a9e78; }
+.ag-at.st-realizada { background: #e6efe0; border-left-color: #4f6b3f; }
+.ag-at.st-falta { background: #fbeee0; border-left-color: #d08a3a; }
+.ag-at.st-cancelada { background: #f3eeee; border-left-color: #b9a7a7; color: #9a8a8a; }
+.ag-at.st-cancelada .nome { text-decoration: line-through; }
+.ag-at.st-manual { background: #f2f0fa; border-left-color: #8f86c2; }
+
+.ag-vazio {
+    color: #9a9a88;
+    text-align: center;
+    padding: 20px;
+}
+
+/* ---------- janelas (Agendar e Atendimento) ---------- */
+.ag-popup .swal2-html-container {
+    margin: 8px 18px 0;
+    text-align: left;
+}
+
+.ag-janela {
+    text-align: left;
+    font-family: 'Inter', sans-serif;
+    color: #3d3a28;
+}
+
+.ag-rotulo {
+    display: block;
+    font-size: 11px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: #7a7a68;
+    margin: 12px 0 5px;
+}
+
+.ag-input {
+    width: 100%;
+    box-sizing: border-box;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid #ddd8ce;
+    border-radius: 8px;
+    background: #faf8f4;
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+    color: #3d3a28;
+}
+
+.ag-input:focus {
+    outline: none;
+    border-color: #8a9e78;
+    background: #fff;
+}
+
+.ag-linha {
+    display: flex;
+    gap: 10px;
+}
+
+.ag-linha > div {
+    flex: 1;
+    min-width: 0;
+}
+
+.ag-seg {
+    display: flex;
+    background: #f2efe8;
+    border-radius: 9px;
+    padding: 3px;
+    gap: 3px;
+    margin-bottom: 8px;
+}
+
+.ag-seg button {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 7px;
+    border-radius: 7px;
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    color: #7a7a68;
+    cursor: pointer;
+}
+
+.ag-seg button.on {
+    background: #fff;
+    color: #3d3a28;
+    font-weight: 500;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+}
+
+.ag-paciente-fixo {
+    font-size: 15px;
+    font-weight: 600;
+    padding: 10px 12px;
+    background: #faf8f4;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ag-tag-avulso {
+    font-size: 10.5px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: #f2f0fa;
+    color: #6a5fa8;
+}
+
+.ag-info {
+    background: #f2f6ee;
+    border: 1px solid #dbe5d1;
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 12.5px;
+    margin-top: 14px;
+    line-height: 1.5;
+}
+
+.ag-info b {
+    color: #4f6b3f;
+}
+
+.ag-repetir {
+    margin-top: 12px;
+    font-size: 13px;
+}
+
+.ag-check {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    cursor: pointer;
+}
+
+.ag-check input {
+    margin-top: 3px;
+    accent-color: #8a9e78;
+}
+
+.ag-check select {
+    border: 1px solid #ddd8ce;
+    border-radius: 6px;
+    background: #faf8f4;
+    font-size: 12.5px;
+    padding: 2px 4px;
+}
+
+.ag-previa {
+    font-size: 12.5px;
+    color: #5a5a48;
+    margin: 6px 0 0 24px;
+    line-height: 1.7;
+}
+
+.ag-conflito {
+    background: #fdf3e7;
+    border: 1px solid #f0d6b4;
+    color: #8a5a1a;
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 12.5px;
+    margin-top: 12px;
+    line-height: 1.6;
+}
+
+.ag-sub {
+    font-size: 13px;
+    color: #7a7a68;
+    margin: 0 0 6px;
+    text-align: center;
+}
+
+.ag-dado {
+    font-size: 13px;
+    background: #faf8f4;
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin-top: 8px;
+}
+
+.ag-situacoes {
+    display: flex;
+    gap: 8px;
+}
+
+.ag-situacoes button {
+    flex: 1;
+    border: 1px solid #e3ded4;
+    background: #fff;
+    border-radius: 9px;
+    padding: 8px 4px;
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    color: #4a4a38;
+    cursor: pointer;
+}
+
+.ag-situacoes button.on {
+    background: #8a9e78;
+    color: #fff;
+    border-color: #8a9e78;
+}
+
+.ag-acoes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.ag-acoes button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid #e3ded4;
+    border-radius: 10px;
+    padding: 10px;
+    background: #fdfcf9;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    color: #3d3a28;
+    cursor: pointer;
+}
+
+.ag-acoes button i {
+    font-size: 18px;
+    color: #8a9e78;
+}
+
+.ag-acoes button.perigo i {
+    color: #b04545;
+}
+
+.ag-acoes button:hover {
+    background: #f6f3ec;
+}
+
+.ag-nota {
+    font-size: 12px;
+    color: #9a9a88;
+    margin: 12px 0 0;
+}
+
+@media (max-width: 900px) {
+    .ag-layout {
+        flex-direction: column;
+    }
+
+    .ag-cal {
+        width: 100%;
+        box-sizing: border-box;
+    }
+}
+
+/* casal: quem vai na sessão (escolhido na janela "Agendar") */
+.tabela-sessoes td.atendido-texto {
+    white-space: nowrap;
+    color: #3d3a28;
+}
+
+.tabela-sessoes td.atendido-texto .vazio {
+    color: #b5b2a4;
+    font-style: italic;
+}
+
+.ag-seg-atendido button {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
