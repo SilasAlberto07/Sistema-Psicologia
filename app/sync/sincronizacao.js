@@ -25,7 +25,8 @@ const M = require('./merge');
 
 const CHAVES_SINCRONIZADAS = ['pacientes', 'casais', 'financeiro', 'empresas', 'recibos', 'historicoAcessos']; // empresas = Psicologia Organizacional; recibos = recibos de quem não tem cadastro; historicoAcessos = histórico do paciente (prontuário aberto/salvo/excluído)
 const CHAVE_HISTORICO = 'historicoAcessos';
-const LIMITE_EVENTOS_HISTORICO = 20000; // guarda os mais recentes (cada um é bem pequeno)
+const LIMITE_EVENTOS_HISTORICO = 5000; // guarda os mais recentes (lista menor = sincronização mais leve)
+const ESPERA_ENVIO_HISTORICO_MS = 10 * 60 * 1000; // só histórico mudou: envia junto com a próxima alteração de verdade, ou em até 10 min
 const FORMATO = 1;
 const EXTENSAO = '.psisync';
 const INTERVALO_LEITURA_MS = 45 * 1000;   // lê os outros computadores a cada 45s
@@ -248,7 +249,7 @@ function criarSincronizacao({ db, log, pastaDadosApp, versaoApp, senha, senhasCo
     }
 
     /** Uma tela mandou salvar uma chave sincronizada. */
-    function gravar(idTela, chave, textoValor) {
+    function gravar(idTela, chave, textoValor, opcoes = {}) {
         let novo;
         try { novo = JSON.parse(textoValor); } catch (_) { novo = null; }
         if (novo === null || novo === undefined) novo = [];
@@ -276,7 +277,8 @@ function criarSincronizacao({ db, log, pastaDadosApp, versaoApp, senha, senhasCo
             log.info('[sync] Códigos repetidos corrigidos:', r.renumerados);
             aoAtualizarDados({ renumerados: r.renumerados, origem: 'local' });
         }
-        agendarEnvio();
+        if (opcoes.envioSemPressa) agendarEnvioSemPressa();
+        else agendarEnvio();
     }
 
     /**
@@ -387,6 +389,18 @@ function criarSincronizacao({ db, log, pastaDadosApp, versaoApp, senha, senhasCo
         }, ESPERA_ENVIO_MS);
     }
 
+    // Para o que não tem pressa (histórico de acessos): não dispara um envio
+    // completo a cada prontuário aberto. Vai junto com o próximo envio normal,
+    // ou sozinho depois de ESPERA_ENVIO_HISTORICO_MS, ou ao fechar o sistema.
+    let timerEnvioSemPressa = null;
+    function agendarEnvioSemPressa() {
+        if (!pasta() || timerEnvioSemPressa) return;
+        timerEnvioSemPressa = setTimeout(() => {
+            timerEnvioSemPressa = null;
+            enviar().catch((e) => registrarErro('envio', e));
+        }, ESPERA_ENVIO_HISTORICO_MS);
+    }
+
     function montarPacote() {
         const chaves = {};
         CHAVES_SINCRONIZADAS.forEach((chave) => {
@@ -414,6 +428,10 @@ function criarSincronizacao({ db, log, pastaDadosApp, versaoApp, senha, senhasCo
         // isso faria o outro computador parar de sincronizar.
         const conferencia = await verificarSenhas(lerSenhasConhecidas());
         if (conferencia.resultado === 'diferente') throw new Error('SENHA_DIFERENTE');
+
+        // este envio já leva tudo, inclusive o histórico que estava esperando
+        clearTimeout(timerEnvioSemPressa);
+        timerEnvioSemPressa = null;
 
         const pacote = montarPacote();
         const conteudo = cifrar(zlib.gzipSync(Buffer.from(JSON.stringify(pacote))), senhaAtual);
@@ -465,6 +483,7 @@ function criarSincronizacao({ db, log, pastaDadosApp, versaoApp, senha, senhasCo
 
         const pares = config.ler('pares', {});
         let mudouAlgo = false;
+        let mudouDadosDeVerdade = false; // algo além do histórico de acessos
         const renumerados = [];
 
         for (const arq of arquivos) {
@@ -500,6 +519,7 @@ function criarSincronizacao({ db, log, pastaDadosApp, versaoApp, senha, senhasCo
             // ----- junção (sem "await" daqui até salvar: nada muda no meio) -----
             const resultados = [];
             let mudouDesteArquivo = false;
+            let mudouSoHistorico = true;
             CHAVES_SINCRONIZADAS.forEach((chave) => {
                 const remoto = pacote.chaves[chave];
                 if (!remoto) return;
@@ -507,16 +527,22 @@ function criarSincronizacao({ db, log, pastaDadosApp, versaoApp, senha, senhasCo
                 const local = lerChave(chave);
                 const r = M.juntarRemoto(chave, local.valor, local.meta || M.metaVazio(),
                     remoto.valor || [], remoto.meta || M.metaVazio(), relogio.agora());
-                if (r.mudou) mudouDesteArquivo = true;
+                if (r.mudou) {
+                    mudouDesteArquivo = true;
+                    if (chave !== CHAVE_HISTORICO) mudouSoHistorico = false;
+                }
                 renumerados.push(...r.renumerados);
                 resultados.push({ chave, valor: r.valor, meta: r.meta });
             });
 
-            if (mudouDesteArquivo) {
+            // cópia de segurança só quando chegam dados de pacientes/financeiro/etc.
+            // (só o histórico de acessos mudou: não precisa, e pesava no computador)
+            if (mudouDesteArquivo && !mudouSoHistorico) {
                 copiaDeSegurancaAntesDeJuntar(`dados recebidos de ${pacote.nome}`);
             }
             salvarVarias(resultados);
             mudouAlgo = mudouAlgo || mudouDesteArquivo;
+            if (mudouDesteArquivo && !mudouSoHistorico) mudouDadosDeVerdade = true;
 
             pares[idPar] = {
                 ...par,
@@ -535,9 +561,11 @@ function criarSincronizacao({ db, log, pastaDadosApp, versaoApp, senha, senhasCo
         estado.ultimaRecepcao = new Date().toISOString();
         config.gravar('ultima_recepcao', estado.ultimaRecepcao);
 
-        if (mudouAlgo) {
-            aoAtualizarDados({ renumerados, origem: 'remoto' });
+        if (mudouDadosDeVerdade || renumerados.length) {
+            aoAtualizarDados({ renumerados, origem: 'remoto' }); // telas atualizam / mostram aviso
             agendarEnvio(); // espalha o resultado da junção
+        } else if (mudouAlgo) {
+            agendarEnvioSemPressa(); // só histórico: sem recarregar telas e sem pressa
         }
         return { mudou: mudouAlgo };
     }
@@ -593,6 +621,7 @@ function criarSincronizacao({ db, log, pastaDadosApp, versaoApp, senha, senhasCo
     function parar() {
         clearInterval(timerLeitura);
         clearTimeout(timerEnvio);
+        clearTimeout(timerEnvioSemPressa);
     }
 
     /** Envia na hora (ao fechar o programa). */
@@ -621,7 +650,7 @@ function criarSincronizacao({ db, log, pastaDadosApp, versaoApp, senha, senhasCo
         });
         while (lista.length > LIMITE_EVENTOS_HISTORICO) lista.shift();
         esquecerTela('historico');
-        gravar('historico', CHAVE_HISTORICO, JSON.stringify(lista));
+        gravar('historico', CHAVE_HISTORICO, JSON.stringify(lista), { envioSemPressa: true });
     }
 
     /**
