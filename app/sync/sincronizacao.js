@@ -23,7 +23,8 @@ const zlib = require('zlib');
 const crypto = require('crypto');
 const M = require('./merge');
 
-const CHAVES_SINCRONIZADAS = ['pacientes', 'casais', 'financeiro', 'empresas', 'recibos', 'historicoAcessos']; // empresas = Psicologia Organizacional; recibos = recibos de quem não tem cadastro; historicoAcessos = histórico do paciente (prontuário aberto/salvo/excluído)
+const CHAVES_SINCRONIZADAS = ['pacientes', 'casais', 'financeiro', 'empresas', 'recibos', 'historicoAcessos', 'agendaAvulsa']; // agendaAvulsa = agendamentos de quem ainda não tem cadastro (Sessões → Agenda)
+// empresas = Psicologia Organizacional; recibos = recibos de quem não tem cadastro; historicoAcessos = histórico do paciente (prontuário aberto/salvo/excluído)
 const CHAVE_HISTORICO = 'historicoAcessos';
 const LIMITE_EVENTOS_HISTORICO = 5000; // guarda os mais recentes (lista menor = sincronização mais leve)
 const ESPERA_ENVIO_HISTORICO_MS = 10 * 60 * 1000; // só histórico mudou: envia junto com a próxima alteração de verdade, ou em até 10 min
