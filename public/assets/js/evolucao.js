@@ -46,9 +46,57 @@ function dataDaLinhaSessoes() {
     return "";
 }
 
+// Aberto pela linha de uma sessão (ou da 1ª Consulta) que ainda não tem
+// data marcada: o campo fica VAZIO, para a Dra. escolher a data real
+// (e essa data vai para a tela de Sessões ao salvar). Fora da tela de
+// Sessões continua vindo a data e hora de agora.
 function dataPadraoSessao() {
+    if (linhaDaTelaSessoes()) return dataDaLinhaSessoes();
     return dataDaLinhaSessoes() || agoraParaInputDatetime();
 }
+
+// a linha da tela de Sessões de onde o prontuário foi aberto:
+// a sessão (?sessao=N) ou a 1ª Consulta (?tipo=consulta). null = nenhuma.
+function linhaDaTelaSessoes() {
+    if (!registro) return null;
+    if (tipoParam === "consulta") return registro.consulta || null;
+    return sessaoAberta();
+}
+
+// ================= DATA DO PRONTUÁRIO = DATA DA SESSÃO =================
+// A data da sessão na tela de Sessões e a do registro do prontuário são
+// sempre a mesma. Ao salvar o registro:
+//  - sessão sem data → recebe a data e hora escolhidas aqui;
+//  - data trocada aqui → a sessão passa a ter essa data também;
+//  - registro novo → a sessão fica "Realizada" (Falta/Cancelada não mudam).
+// Só mexe na sessão quando a Dra. salva; nada muda sozinho em segundo plano.
+// Devolve um texto para a mensagem de sucesso ("" quando nada mudou).
+function acertarSessaoComORegistro(linha, valorInput, registroNovo) {
+    if (!linha || !valorInput) return "";
+    const [dia, hora] = valorInput.split("T");
+    const horaCurta = (hora || "").slice(0, 5);
+    let mudou = false;
+
+    if (linha.data !== dia || (horaCurta && linha.hora !== horaCurta)) {
+        linha.data = dia;
+        if (horaCurta) linha.hora = horaCurta;
+        mudou = true;
+    }
+    const st = linha.status || "agendada";
+    if (registroNovo && (st === "agendada" || st === "andamento")) {
+        linha.status = "realizada";
+        mudou = true;
+    }
+    if (!mudou) return "";
+    const quando = `${dataInputParaTextoBR(valorInput).replace(" ", " às ")}`;
+    return registroNovo && linha.status === "realizada"
+        ? `A sessão ficou como Realizada em ${quando}.`
+        : `A data da sessão também mudou para ${quando}.`;
+}
+
+// data que estava no campo quando um registro foi aberto para editar
+// (só mexe na sessão se a Dra. trocou a data)
+let dataAoAbrirEdicao = "";
 
 // ================= A QUAL SESSÃO CADA REGISTRO PERTENCE =================
 // A regra fica em registros-sessao.js (a mesma usada na impressão).
@@ -187,7 +235,7 @@ async function iniciarEvolucao() {
         planoAcao.value = draft.plano || "";
         relatoSessao.value = draft.relato || "";
         // a data da linha da tela de Sessões tem prioridade sobre a do rascunho
-        dataSessao.value = dataDaLinhaSessoes() || draft.dataSessao || agoraParaInputDatetime();
+        dataSessao.value = dataDaLinhaSessoes() || draft.dataSessao || dataPadraoSessao();
     } else {
         dataSessao.value = dataPadraoSessao();
     }
@@ -257,19 +305,15 @@ function renderHistorico() {
         return;
     }
 
-    let contador = 0; // conta só as sessões normais — a 1ª Consulta não entra nessa numeração
-
     visiveis.forEach(({ item, indiceReal, numero }, posicao) => {
         const aberta = posicao === visiveis.length - 1 ? "open" : "";
         const ehConsulta = item.tipo === "consulta" || (!item.pessoa && !item.tipo && ehCasal);
 
-        // número da sessão a que o registro pertence; se não der para saber, segue a contagem
-        const numeroExibido = numero ? numero : ++contador;
-        if (numero) contador = numero;
-
+        // número da sessão a que o registro pertence; registro antigo que não
+        // dá para ligar a nenhuma sessão aparece só com a data (sem número inventado)
         const rotuloHTML = ehConsulta
             ? `<span style="background:#eaf0e3;color:#5c7a48;padding:3px 12px;border-radius:20px;font-weight:600;">📋 1ª Consulta</span>`
-            : `<span>Sessão ${String(numeroExibido).padStart(2, "0")}</span>`;
+            : `<span>${rotuloDoRegistro(numero)}</span>`;
 
         historico.innerHTML += `
             <details class="card-evolucao" ${aberta}>
@@ -321,7 +365,7 @@ btnSalvar.addEventListener("click", async () => {
 
     if (!dataSessaoValor) {
         mostrarMensagem(
-            "Selecione a data e a hora da sessão!",
+            "Escolha a data e a hora em que a sessão aconteceu!",
             "warning"
         );
         return;
@@ -336,12 +380,13 @@ btnSalvar.addEventListener("click", async () => {
         registro.evolucoes[indice].relato = relato;
         registro.evolucoes[indice].texto = conteudo;
         registro.evolucoes[indice].plano = plano;
-        // a data segue a sessão na tela de Sessões; só fica "manual" se foi trocada aqui
-        const dataDaSessaoDele = dataInputDaAgenda(
-            localizarSessaoDoRegistro(registro, ehCasal, registro.evolucoes[indice]).agenda);
-        if (dataDaSessaoDele && dataSessaoValor !== dataDaSessaoDele) {
-            registro.evolucoes[indice].dataManual = true;
-        } else {
+        // a data segue a sessão na tela de Sessões. Se a data foi trocada
+        // aqui, a sessão dele passa a ter a mesma data (as duas sempre iguais).
+        // Registro antigo sem sessão conhecida: só guarda a data nele mesmo.
+        const sessaoDele = localizarSessaoDoRegistro(registro, ehCasal, registro.evolucoes[indice]).agenda;
+        let avisoSessao = "";
+        if (sessaoDele && dataSessaoValor !== dataAoAbrirEdicao) {
+            avisoSessao = acertarSessaoComORegistro(sessaoDele, dataSessaoValor, false);
             delete registro.evolucoes[indice].dataManual;
         }
         registro.evolucoes[indice].dataSessao = dataSessaoValor;
@@ -385,7 +430,7 @@ btnSalvar.addEventListener("click", async () => {
         editandoIndex = null;
 
         mostrarMensagem(
-            "Registro atualizado com sucesso!",
+            avisoSessao ? `Registro atualizado! ${avisoSessao}` : "Registro atualizado com sucesso!",
             "success"
         );
 
@@ -404,11 +449,9 @@ btnSalvar.addEventListener("click", async () => {
             novoRegistro.anexos = anexosAtuais;
         }
 
-        // data trocada à mão aqui (diferente da marcada na tela de Sessões)?
-        const dataDaLinha = dataDaLinhaSessoes();
-        if (dataDaLinha && dataSessaoValor !== dataDaLinha) {
-            novoRegistro.dataManual = true;
-        }
+        // a sessão de onde foi aberto fica com a mesma data deste registro
+        // (e Realizada); assim as duas datas nunca ficam diferentes
+        const avisoSessao = acertarSessaoComORegistro(linhaDaTelaSessoes(), dataSessaoValor, true);
 
         if (ehCasal && pessoaAtual) {
             novoRegistro.pessoa = pessoaAtual;
@@ -443,7 +486,7 @@ btnSalvar.addEventListener("click", async () => {
         renderHistorico();
 
         mostrarMensagem(
-            "Evolução salva com sucesso!",
+            avisoSessao ? `Evolução salva! ${avisoSessao}` : "Evolução salva com sucesso!",
             "success"
         );
     }
@@ -494,6 +537,7 @@ historico.addEventListener("click", (e) => {
         // data da sessão dele na tela de Sessões (ou a que foi trocada à mão;
         // registros antigos sem sessão conhecida mantêm a data que já tinham)
         dataSessao.value = dataDoRegistroProntuario(registro, ehCasal, item).input || dataPadraoSessao();
+        dataAoAbrirEdicao = dataSessao.value;
         // carrega os anexos desse registro no campo (cópia da lista, mesmos itens)
         anexosAtuais = Array.isArray(item.anexos) ? item.anexos.slice() : [];
         renderAnexosFormulario();

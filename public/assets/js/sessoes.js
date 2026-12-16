@@ -78,14 +78,18 @@ function celulaDataHora(s) {
 }
 
 // "Agendar" quando a sessão ainda não tem data; "Remarcar" enquanto estiver
-// Agendada ou quando foi Falta. Realizada (e as demais): só Prontuário e Excluir.
+// Agendada ou quando foi Falta; "Editar data" quando já foi Realizada
+// (corrige data/hora e continua Realizada). Demais situações: só Prontuário e Excluir.
 function botaoAgendar(s, id, origem, tipo, index) {
     const marcado = s && /^\d{4}-\d{2}-\d{2}$/.test(s.data || "") && s.hora;
     const podeRemarcar = s && (s.status === "agendada" || s.status === "falta" || !s.status);
-    if (marcado && !podeRemarcar) return "";
+    const realizada = s && s.status === "realizada";
+    if (marcado && !podeRemarcar && !realizada) return "";
     const idx = index === undefined ? "" : ` data-index="${index}"`;
+    const texto = !marcado ? "Agendar" : realizada ? "Editar data" : "Remarcar";
+    const icone = !marcado ? "ti-calendar-plus" : realizada ? "ti-calendar-cog" : "ti-calendar-repeat";
     return `<button class="btn-agendar-sessao ${marcado ? "" : "destaque"}" data-id="${id}" data-origem="${origem}" data-tipo="${tipo}"${idx}>
-                    <i class="ti ${marcado ? "ti-calendar-repeat" : "ti-calendar-plus"}"></i> ${marcado ? "Remarcar" : "Agendar"}
+                    <i class="ti ${icone}"></i> ${texto}
                 </button>`;
 }
 

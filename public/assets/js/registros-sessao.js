@@ -136,7 +136,30 @@ function registrosAteASessao(registro, ehCasal, lista, indiceAberto) {
             const na = a.numero === null ? Infinity : a.numero;
             const nb = b.numero === null ? Infinity : b.numero;
             return na !== nb ? na - nb : a.indiceReal - b.indiceReal;
-        });
+        })
+        .reduce(encaixarSemSessaoPelaData(registro, ehCasal), []);
+}
+
+// Registros antigos sem sessão conhecida entram na lista pela data deles
+// (antes do primeiro registro com data mais nova), em vez de irem para o fim.
+function encaixarSemSessaoPelaData(registro, ehCasal) {
+    const quando = (v) => {
+        const d = new Date(dataDoRegistroProntuario(registro, ehCasal, v.item).input || "");
+        return isNaN(d) ? null : d;
+    };
+    return (lista, v) => {
+        if (v.numero !== null) { lista.push(v); return lista; }
+        const d = quando(v);
+        const pos = d ? lista.findIndex(o => o.numero !== 0 && quando(o) && quando(o) > d) : -1;
+        if (pos >= 0) lista.splice(pos, 0, v); else lista.push(v);
+        return lista;
+    };
+}
+
+// "Sessão 04" — ou, para registro antigo que não dá para ligar a nenhuma
+// sessão, "Registro sem sessão" (a data aparece ao lado; sem inventar número)
+function rotuloDoRegistro(numero) {
+    return numero ? `Sessão ${String(numero).padStart(2, "0")}` : "Registro sem sessão";
 }
 
 // índice da sessão aberta, lido do endereço (?sessao=2); null se não houver

@@ -266,6 +266,10 @@ async function abrirJanelaAgendar(opcoes = {}) {
     }
     if (!dataIni) dataIni = hojeISOAg();
 
+    // sessão já Realizada: só corrige data/hora (continua Realizada, sem repetir)
+    const sessaoFixa = regFixo ? (fixo.tipo === "consulta" ? regFixo.consulta : (regFixo.sessoes || [])[fixo.index]) : null;
+    const editandoRealizada = !!(sessaoFixa && sessaoFixa.status === "realizada");
+
     const remarcando = !!((regFixo && (() => {
         const s = fixo.tipo === "consulta" ? regFixo.consulta : (regFixo.sessoes || [])[fixo.index];
         return s && ehDataISO(s.data) && s.hora;
@@ -390,8 +394,9 @@ async function abrirJanelaAgendar(opcoes = {}) {
         if (estado.reg && estado.alvo) {
             info.style.display = "";
             info.innerHTML = `<i class="ti ti-info-circle"></i> Este horário vai para ${descreverAlvo(estado.reg, estado.alvo)}.`;
-            estado.livres = proximasLivres(estado.reg, estado.alvo);
+            estado.livres = editandoRealizada ? [] : proximasLivres(estado.reg, estado.alvo);
             repBloco.style.display = estado.livres.length && !estado.alvo.nova ? "" : "none";
+            if (editandoRealizada) info.innerHTML = `<i class="ti ti-info-circle"></i> Corrigindo a data ${descreverAlvo(estado.reg, estado.alvo).replace(/^a /, "da ").replace(/^uma /, "de uma ")}, que já foi <b>realizada</b>. A situação continua Realizada.`;
         } else if (!fixo && modo === "manual") {
             info.style.display = "";
             info.innerHTML = `<i class="ti ti-info-circle"></i> Fica na agenda como <b>sem cadastro</b>. Depois é só clicar nele e em <b>Cadastrar paciente</b>.`;
@@ -432,11 +437,11 @@ async function abrirJanelaAgendar(opcoes = {}) {
     }
 
     const resultado = await Swal.fire({
-        title: remarcando ? "Remarcar" : "Agendar",
+        title: editandoRealizada ? "Editar data" : remarcando ? "Remarcar" : "Agendar",
         html,
         width: 560,
         showCancelButton: true,
-        confirmButtonText: remarcando ? "Remarcar" : "Agendar",
+        confirmButtonText: editandoRealizada ? "Salvar" : remarcando ? "Remarcar" : "Agendar",
         cancelButtonText: "Cancelar",
         focusConfirm: false,
         confirmButtonColor: "#8a9e78",
@@ -525,7 +530,7 @@ async function abrirJanelaAgendar(opcoes = {}) {
     }
 
     const qtd = 1 + r.extras.length;
-    mostrarMensagem(qtd > 1 ? `${qtd} horários agendados!` : (remarcando ? "Horário remarcado!" : "Horário agendado!"), "success");
+    mostrarMensagem(editandoRealizada ? "Data corrigida!" : qtd > 1 ? `${qtd} horários agendados!` : (remarcando ? "Horário remarcado!" : "Horário agendado!"), "success");
     avisarMudancaAgenda();
     return true;
 }

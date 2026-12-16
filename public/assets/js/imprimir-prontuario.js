@@ -120,19 +120,14 @@ async function iniciarImpressaoProntuario() {
     const evolucoes = ordenadas.map(v => v.item);
 
     let sessoesHTML = "";
-    let contador = 0;
-
     ordenadas.forEach(({ item: registro, numero }) => {
 
         const ehConsulta = registro.tipo === "consulta" || (!registro.pessoa && !registro.tipo && ehCasal);
 
-        // número real da sessão; se não der para saber, segue a contagem
-        const numeroExibido = numero ? numero : ++contador;
-        if (numero) contador = numero;
-
+        // número real da sessão; registro antigo sem sessão conhecida aparece só com a data
         let rotuloHTML = ehConsulta
             ? `<span class="sessao-numero" style="background:#5c7a48;">📋 1ª Consulta</span>`
-            : `<span class="sessao-numero">Sessão ${String(numeroExibido).padStart(2, "0")}</span>`;
+            : `<span class="sessao-numero">${rotuloDoRegistro(numero)}</span>`;
 
         // no relatório de alta do casal, mostra de quem é cada sessão individual
         if (modoRelatorioAlta && ehCasal && (registro.pessoa === "p1" || registro.pessoa === "p2")) {
@@ -229,6 +224,7 @@ async function iniciarImpressaoProntuario() {
             maclaudiabethaniapsicologa@gmail.com · (66) 99689-4144 · @psiclaudiabethania_
         </div>
 
+        <div class="timestamp-impressao">${carimboGeracao()}</div>
     </div>
 `;
 
