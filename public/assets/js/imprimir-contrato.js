@@ -194,7 +194,9 @@ function montarContrato(d) {
 
         <h2>Cláusula Primeira – Identificação das Partes</h2>
         <p><strong>Contratada:</strong> Psicóloga ${campo(d.psiNome, 20)}, inscrita no Conselho Regional de Psicologia sob o
-        nº ${campo(d.psiCrp, 6)}, inscrita no Cadastro de Pessoa Física sob o nº ${campo(d.psiCpf, 9)}, com endereço
+        nº ${campo(d.psiCrp, 6)}, ${d.psiCnpj !== undefined
+            ? `inscrita no Cadastro Nacional da Pessoa Jurídica sob o nº ${campo(d.psiCnpj, 9)}`
+            : `inscrita no Cadastro de Pessoa Física sob o nº ${campo(d.psiCpf, 9)}`}, com endereço
         profissional em ${campo(d.psiEndereco, 24)}, telefone ${campo(d.psiTelefone, 9)}.</p>
         <p><strong>Contratante:</strong> ${campo(d.pacNome, 22)}, inscrito(a) no Cadastro de Pessoa Física sob o
         nº ${campo(d.pacCpf, 9)}, nascido(a) em ${campo(dataBR(d.pacNascimento), 7)}, residente e domiciliado(a) em

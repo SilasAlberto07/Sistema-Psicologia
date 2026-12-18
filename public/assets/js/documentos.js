@@ -57,6 +57,45 @@ async function iniciarDocumentos() {
     });
 }
 
+// ------------------------------------------
+// ESCOLHA DO PACIENTE
+// Ao escolher um nome na lista, os dados já são preenchidos na hora
+// (sem precisar clicar fora do campo). Se for digitado só o nome
+// (sem escolher na lista), acha o paciente pelo nome quando houver um só.
+// ------------------------------------------
+function normalizarNome(texto) {
+    return String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+function rotuloPeloNomeDigitado(valor) {
+    const alvo = normalizarNome(valor);
+    if (!alvo) return null;
+    const achados = Object.keys(mapaOpcoes).filter(r => normalizarNome(r.split(" — ")[0]) === alvo);
+    if (achados.length === 1) return achados[0];
+    // mesmo nome como paciente e como pessoa de casal: fica com o paciente individual
+    const individuais = achados.filter(r => mapaOpcoes[r].origem === "individual");
+    return individuais.length === 1 ? individuais[0] : null;
+}
+
+// roda antes dos outros "change" do campo (este arquivo carrega primeiro)
+inputPaciente.addEventListener("change", () => {
+    const valor = inputPaciente.value.trim();
+    if (!valor || mapaOpcoes[valor]) return;
+    const rotulo = rotuloPeloNomeDigitado(valor);
+    if (rotulo) inputPaciente.value = rotulo;
+});
+
+// escolheu na lista → avisa na hora, como se tivesse saído do campo
+let ultimoRotuloEscolhido = "";
+inputPaciente.addEventListener("input", () => {
+    const valor = inputPaciente.value.trim();
+    if (mapaOpcoes[valor] && valor !== ultimoRotuloEscolhido) {
+        ultimoRotuloEscolhido = valor;
+        inputPaciente.dispatchEvent(new Event("change"));
+    }
+});
+
 // alterna campos conforme tipo de documento
 tipoDocumento.addEventListener("change", () => {
     const tipo = tipoDocumento.value;
@@ -77,7 +116,7 @@ const CHAVE_DADOS_CONTRATO = "contratoPadroes"; // dados da psicóloga e valores
 const PADROES_CONTRATO = {
     psiNome: "Claudia Bethânia Prechedes dos Santos Rocha da Silva",
     psiCrp: "18/9851",
-    psiCpf: "020.305.451-20",
+    psiCnpj: "68.500.795/0001-30",
     psiEndereco: "Av. Jose Teobaldo Anschsu, 64 - Jardim Barcelona - Centro Médico Kazicawa",
     psiEmail: "maclaudiabethaniapsicologa@gmail.com",
     psiTelefone: "(66) 99689-4144",
@@ -94,7 +133,7 @@ const PADROES_CONTRATO = {
 const CAMPOS_CONTRATO = [
     ["psiNome", "ctPsiNome", true, "nome da psicóloga"],
     ["psiCrp", "ctPsiCrp", true, "CRP"],
-    ["psiCpf", "ctPsiCpf", false],
+    ["psiCnpj", "ctPsiCnpj", false],
     ["psiEndereco", "ctPsiEndereco", false],
     ["psiEmail", "ctPsiEmail", false],
     ["psiTelefone", "ctPsiTelefone", false],
