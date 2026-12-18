@@ -117,6 +117,9 @@ bntSalvar.addEventListener("click", async function (event) {
     const formData = new FormData(form);
     const dados = Object.fromEntries(formData.entries());
 
+    // tira espaços sobrando no começo/fim do nome (só ao salvar este cadastro)
+    if (typeof dados.nomeCompleto === "string") dados.nomeCompleto = dados.nomeCompleto.trim().replace(/\s+/g, " ");
+
     if (!dados.nomeCompleto || !dados.dataNascimento || !dados.telefone) {
         mostrarMensagem(
             "Preencha pelo menos Nome, Data de Nascimento e Telefone!",

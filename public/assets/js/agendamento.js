@@ -62,8 +62,10 @@ function gerarIdAvulso() {
 }
 
 function nomeDoRegistro(r, origem) {
-    if (origem === "casal") return r.nomeCasal || `${r.p1NomeCompleto || "?"} e ${r.p2NomeCompleto || "?"}`;
-    return r.nomeCompleto || "-";
+    // sem espaços sobrando no começo/fim (cadastro com espaço antes do nome)
+    const t = (v) => String(v || "").trim();
+    if (origem === "casal") return t(r.nomeCasal) || `${t(r.p1NomeCompleto) || "?"} e ${t(r.p2NomeCompleto) || "?"}`;
+    return t(r.nomeCompleto) || "-";
 }
 
 // =========================
@@ -277,7 +279,7 @@ async function abrirJanelaAgendar(opcoes = {}) {
 
     // opções de paciente para a busca
     const opcoesPac = [
-        ...pacientes.map((p) => ({ rotulo: `${p.nomeCompleto || "-"} — ${p.id}`, origem: "individual", id: p.id })),
+        ...pacientes.map((p) => ({ rotulo: `${nomeDoRegistro(p, "individual")} — ${p.id}`, origem: "individual", id: p.id })),
         ...casais.map((c) => ({ rotulo: `${nomeDoRegistro(c, "casal")} (Casal) — ${c.id}`, origem: "casal", id: c.id }))
     ];
 

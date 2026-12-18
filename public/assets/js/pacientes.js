@@ -89,10 +89,12 @@ function renderizarTabela() {
             if (valorA !== "" && valorB !== "" && !isNaN(numA) && !isNaN(numB)) {
                 resultado = numA - numB;
             } else {
+                // trim: nome cadastrado com espaço antes não vai parar no topo da lista
                 resultado = valorA
                     .toString()
+                    .trim()
                     .toLowerCase()
-                    .localeCompare(valorB.toString().toLowerCase(), "pt-BR");
+                    .localeCompare(valorB.toString().trim().toLowerCase(), "pt-BR");
             }
 
             return resultado * direcao;

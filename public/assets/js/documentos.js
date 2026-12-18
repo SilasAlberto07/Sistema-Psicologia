@@ -27,7 +27,8 @@ async function iniciarDocumentos() {
 
     pacientesAtivos.forEach(p => {
 
-        const label = `${p.nomeCompleto} — Paciente (${p.id})`;
+        // nome sem espaços sobrando no começo/fim (cadastro com espaço antes do nome)
+        const label = `${String(p.nomeCompleto || "").trim()} — Paciente (${p.id})`;
         mapaOpcoes[label] = { origem: "individual", id: p.id };
 
         const opt = document.createElement("option");
@@ -37,8 +38,11 @@ async function iniciarDocumentos() {
 
     casaisAtivos.forEach(c => {
 
-        if (c.p1NomeCompleto) {
-            const label1 = `${c.p1NomeCompleto} — Casal com ${c.p2NomeCompleto || "?"} (${c.id})`;
+        const n1 = String(c.p1NomeCompleto || "").trim();
+        const n2 = String(c.p2NomeCompleto || "").trim();
+
+        if (n1) {
+            const label1 = `${n1} — Casal com ${n2 || "?"} (${c.id})`;
             mapaOpcoes[label1] = { origem: "casal", id: c.id, pessoa: "p1" };
 
             const opt1 = document.createElement("option");
@@ -46,8 +50,8 @@ async function iniciarDocumentos() {
             listaPacientes.appendChild(opt1);
         }
 
-        if (c.p2NomeCompleto) {
-            const label2 = `${c.p2NomeCompleto} — Casal com ${c.p1NomeCompleto || "?"} (${c.id})`;
+        if (n2) {
+            const label2 = `${n2} — Casal com ${n1 || "?"} (${c.id})`;
             mapaOpcoes[label2] = { origem: "casal", id: c.id, pessoa: "p2" };
 
             const opt2 = document.createElement("option");
@@ -475,7 +479,7 @@ function preencherPacienteContrato() {
         if (!casal) return;
         const p = selecao.pessoa;
         dados = {
-            pacNome: casal[`${p}NomeCompleto`],
+            pacNome: String(casal[`${p}NomeCompleto`] || "").trim(),
             pacCpf: casal[`${p}Cpf`],
             pacNascimento: dataParaBR(casal[`${p}DataNascimento`]),
             pacEndereco: montarEndereco(casal),
@@ -486,7 +490,7 @@ function preencherPacienteContrato() {
         const paciente = pacientes.find(p => String(p.id) === String(selecao.id));
         if (!paciente) return;
         dados = {
-            pacNome: paciente.nomeCompleto,
+            pacNome: String(paciente.nomeCompleto || "").trim(),
             pacCpf: paciente.cpf,
             pacNascimento: dataParaBR(paciente.dataNascimento),
             pacEndereco: montarEndereco(paciente),
